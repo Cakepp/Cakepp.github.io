@@ -1,0 +1,61 @@
+
+body { font-family: 
+  "Roboto", sans-serif;
+  font-optical-sizing: auto;
+  font-weight: <weight>;
+  font-style: normal;
+  font-variation-settings:
+    "wdth" 100;
+	background-image: linear-gradient(to right), rgba(255,255,255,1), rgba(255,255,255,1,0.7) url(https://unsplash.com/photos/macbook-pro-dIMJWLx1YbE) ;
+	background-repeat: no-repeat;
+	background-size: 100vh;
+}
+
+.name {font-size: 18px;
+	   text-transform: uppercase;
+}
+
+.job {font-size: 16px;
+	text-transform: uppercase;
+}
+
+.about {font-size: 16px
+	color: grey;}
+	
+.container {
+  	min-height: 100vh;
+  	padding: 128px;
+}
+	
+.small-img {
+  width: 200px;
+  height: 210px; 
+  margin-bottom: 40px;
+  border-radius: 50%;
+  box-shadow: 10px 10px 0px black;
+}
+
+.button {
+	background-color: black;
+	color: white;
+	padding: 12px 24px;
+	text-decoration: none;
+}
+
+.contact{
+	list-style: none;
+  padding-left: 0;
+}
+
+.contact-item {
+	margin-bottom: 4px;
+}
+
+.contact-icon {
+	margin-right: 12px
+	width: 16px;;
+}
+
+h1 {
+	background-color: lightyellow;
+}

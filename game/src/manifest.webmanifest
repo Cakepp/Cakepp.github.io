@@ -1,0 +1,2 @@
+{"name":"Puffpuff Isle เกาะปุยปุย","short_name":"Puffpuff","description":"RPG เก็บเลเวลสายน่ารักแต่โหด","lang":"th","start_url":"./","scope":"./","display":"fullscreen","orientation":"any","background_color":"#2a1820","theme_color":"#ff9fbf",
+"icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icons/icon-512-maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

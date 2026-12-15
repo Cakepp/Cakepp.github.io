@@ -1,8 +1,8 @@
 #!/bin/bash
-# Build installable PWA folder from /tmp/g2/index.html -> $1 (default /tmp/pwa)
-set -e; O=${1:-/tmp/pwa}; V=$(md5sum /tmp/g2/index.html | cut -c1-8)
-python3 - "$O" <<'PY'
-import sys;O=sys.argv[1];s=open('/tmp/g2/index.html').read()
+# Build installable PWA folder from game/index.html -> $1 (default /tmp/pwa)
+set -e; O=${1:-/tmp/pwa}; IN="$(cd "$(dirname "$0")/.." && pwd)/index.html"; V=$(md5sum "$IN" | cut -c1-8)
+python3 - "$O" "$IN" <<'PY'
+import sys;O=sys.argv[1];s=open(sys.argv[2]).read()
 head='<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ff9fbf"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Cloudling"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" href="icons/icon-192.png">'
 assert '<title>' in s; s=s.replace('<title>',head+'<title>',1)
 reg="<script>if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>"

@@ -18,5 +18,11 @@
 
 ## หมายเหตุการแก้ไข
 
-`rebuild.sh` ใช้ path แบบ `/tmp/g2` ต้องปรับ path ก่อนรันบนเครื่องของคุณ
-ถ้าแก้ซอร์สใน `src/` แล้วต้องประกอบ `index.html` ใหม่ก่อน commit
+ถ้าแก้ซอร์สใน `src/` แล้วต้องประกอบ `index.html` ใหม่ก่อน commit (ต้องมี `python3` และ `node`):
+
+```bash
+bash game/src/rebuild.sh
+```
+
+สคริปต์หา path เองจากตำแหน่งไฟล์ เรียกจากโฟลเดอร์ไหนก็ได้ ผลลัพธ์จะเขียนทับ `game/index.html`
+ถ้าอยากได้ไฟล์ทดสอบที่มี hook `window.__E` ให้ตั้ง `QA_OUT=/path/test.html` ก่อนรัน

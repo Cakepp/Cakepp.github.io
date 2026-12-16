@@ -4497,7 +4497,7 @@ if(typeof RMOB!=='undefined'){const by={};for(const k in RMOB){const e=RMOB[k];(
 /* v5.81: realm stragglers. If nothing dies for 20s while realm mobs are still alive, pull them next to the player (QA: runs stuck at 39/41). */
 {const _k2=chKill;chKill=function(m){const c=G.ch;if(c&&c.k==='realm')c.lk=c.t;return _k2.apply(this,arguments)}}
 {const _t2=chTick;chTick=function(dt){const r=_t2.apply(this,arguments);try{const c=G.ch;if(c&&c.k==='realm'&&!c.wait&&!P.dead){if(c.lk==null)c.lk=c.t;
- if(c.t-c.lk>20){const L=mons.filter(m=>!m.dead&&m.tag==='ch'&&m!==c.gb&&m!==c.kb);if(L.length&&L.length<=4){c.pn=(c.pn||0)+1;
+ if(c.t-c.lk>20){const L=mons.filter(m=>!m.dead&&m.tag==='ch'&&m!==c.gb&&m!==c.kb);if(L.length&&L.length<=6){c.pn=(c.pn||0)+1;
   if(c.pn>=2){for(const m of L){m.hp=0;try{kill(m)}catch(e){m.dead=true}}log('มอนที่หลงทางสลายไปกับคำสาปแล้ว');c.pn=0}
   else{for(const m of L){const p=nearPt({x:P.x+(R()-.5)*3,y:P.y+(R()-.5)*3},1.5);m.x=p.x;m.y=p.y;m.path=null;m.foe=P;m.st='chase';burst(m,'#ff4ad8',10)}P.tg=L[0];P.path=null;log('คำสาปดึงมอนที่หลงทางมาหาแล้ว')}}else c.pn=0;c.lk=c.t}}}catch(e){}return r}}
 /* v5.00 QA/GD balance.
@@ -6605,8 +6605,13 @@ function zxpF(L){const q=zxpQ(L);if(L<=15||ZXP_MODE==='25h')return q;const sp=L<
 {const _k=kill;kill=function(m){try{if(m&&!m.dead&&!m.zxD&&!expFast()&&m.tag!=='ch'&&m.tag!=='pal'&&!/^rf|^realm|^arena/.test(MAP)){m.zxD=1;const d=MT[m.t];if(d&&!d.boss)m.exp=Math.round(m.exp*zxpF(d.lv))}}catch(e){}return _k.apply(this,arguments)}}
 if(RFD[11])RFD[11].expm=+(RFD[11].expm*1.2).toFixed(3);
 /* v5.78 GD (QA 600s sim, fast OFF): fields to 0.80-0.90, realms to 0.85-1.15 per hour. Edge zones stay slow on purpose. */
-for(const [n,f] of [[7,.78],[8,1.35],[9,1.13]])for(const k in MT)if(k.startsWith('rf'+n+'_'))MT[k].exp=Math.max(1,Math.round(MT[k].exp*f));
-const RL_XF={7:.86,10:.75};
+/* v5.84 QA 3-seed x 3-class medians (GD: apply to bands yourself): rf6 .91 rf7 .73 rf8 1.13 rf9 .84 rf10 .76 -> aim .85 */
+for(const [n,f] of [[6,.95],[7,.905],[8,1.01],[9,1.13],[10,1.12]])for(const k in MT)if(k.startsWith('rf'+n+'_'))MT[k].exp=Math.max(1,Math.round(MT[k].exp*f));
+/* realms (v5.82 medians rl6 1.34 rl7 1.61 rl8 1.27 rl9 1.18 rl10 1.20 incl. old cuts) -> aim 1.0 */
+/* v5.86 QA correction: earlier realm numbers were pre-cut. Measured with RL_XF: rl6 1.14 rl7 .71 rl8 .95 rl9 .90 rl10 .79 -> aim 1.0 */
+const RL_XF={6:.66,7:.75,8:.79,9:.85,10:.79};
+/* GD AoE rule (<=1.4x AoE median on clears): galaxy rl6 1.53x -> trim target counts ~15%, boss DPS unchanged */
+try{if(SK.gx_rain)SK.gx_rain.cnt=19;if(SK.gx_const)SK.gx_const.cnt=7}catch(e){}
 {const _g=gain;gain=function(e){try{if(G.ch&&G.ch.k==='realm'&&RL_XF[G.ch.n]&&e>0)e=Math.max(1,Math.round(e*RL_XF[G.ch.n]))}catch(x){}return _g.call(this,e)}}
 /* ---------- v5.75 (Cake, phone screenshots): fight screen clean-up ----------
  * Phones (width <= 700): the top HUD is laid out in rows so nothing overlaps:
@@ -6866,9 +6871,10 @@ function npArt(k,stg){return NPART['pet_'+k+'_'+(stg||0)]||NPART['pet_'+k+'_0']}
 function npTier(k,stg){const d=NPD[k];return d.t==='starter'?['C','B','A'][stg||0]:d.t}
 function npS(){if(!P.np||typeof P.np!=='object')P.np={own:{},eq:null,st:null,sh:{},loot:'all'};const n=P.np;n.own=n.own||{};n.sh=n.sh||{};if(!n.loot)n.loot='all';if(n.eq&&!n.own[n.eq])n.eq=null;return n}
 function npCur(){const n=npS();return n.eq&&NPD[n.eq]?{k:n.eq,o:n.own[n.eq]}:null}
-function npBuffLine(k){const d=NPD[k];if(d.t==='starter')return'ตัวเริ่มต้น · ไม่มีบัฟ · เก็บของให้อัตโนมัติ';const pw=JOB[P.job]&&JOB[P.job].magic?'MATK':'ATK';return(d.m==='pow'?pw:'HP')+' +'+NP_MAIN[d.t]+'% · '+NPN.s[d.s]+' +'+NP_SUB[d.t]+(d.s==='crit'?'':'%')+' · '+NPN.sk[d.sk]+(d.t!=='S'?' ×1.5':'')}
+function npMag(){const j=JOB[P.job];return !!(j&&(j.magic||j.line==='aco'))}
+function npBuffLine(k){const d=NPD[k];if(d.t==='starter')return'ตัวเริ่มต้น · ไม่มีบัฟ · เก็บของให้อัตโนมัติ';const pw=npMag()?'MATK':'ATK';return(d.m==='pow'?pw:'HP')+' +'+NP_MAIN[d.t]+'% · '+NPN.s[d.s]+' +'+NP_SUB[d.t]+(d.s==='crit'?'':'%')+' · '+NPN.sk[d.sk]+(d.t!=='S'?' ×1.5':'')}
 /* buffs */
-function npBonus(B){const c=npCur();if(!c)return;const d=NPD[c.k];if(d.t==='starter')return;const mag=JOB[P.job]&&JOB[P.job].magic;const mk=d.m==='pow'?(mag?'matk%':'atk%'):d.m;B[mk]=(B[mk]||0)+NP_MAIN[d.t];B[d.s]=(B[d.s]||0)+NP_SUB[d.t]}
+function npBonus(B){const c=npCur();if(!c)return;const d=NPD[c.k];if(d.t==='starter')return;const mag=npMag();const mk=d.m==='pow'?(mag?'matk%':'atk%'):d.m;B[mk]=(B[mk]||0)+NP_MAIN[d.t];B[d.s]=(B[d.s]||0)+NP_SUB[d.t]}
 {const _b=bonuses;bonuses=function(){const B=_b.apply(this,arguments);try{npBonus(B)}catch(e){}return B}}
 /* retire old monster pets once: refund ดาวปุย by comparable tier (normal C 10, elite/leader B 25, boss/king A 60; +50% per evolved form) */
 function npMigrate(){if(!P)return;const L=Array.isArray(P.pets)?P.pets:[];if(P.npMig&&!L.length)return;const again=!!P.npMig;let dp=0;for(const p of L){const m=MT[p.t]||{};const base=m.boss||/^rb_/.test(p.t)||p.t==='lamb'?60:m.b==='elite'||m.lead?25:10;dp+=Math.round(base*(1+.5*(p.stg||0)))}

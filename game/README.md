@@ -1,4 +1,4 @@
-# Cloudling Arcana (v5.40)
+# Cloudling Arcana (v5.83)
 
 เกม RPG เก็บเลเวลสายน่ารัก เล่นได้จากไฟล์ `index.html` ไฟล์เดียว ไม่ต้องติดตั้งอะไรเพิ่ม
 

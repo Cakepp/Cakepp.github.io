@@ -1,0 +1,70 @@
+name: Sync game from cloudling-arcana
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-game
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the read token is set
+        id: tok
+        env:
+          TOK: ${{ secrets.CLOUDLING_READ_TOKEN }}
+        run: echo "has=$([ -n "$TOK" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout this repo
+        if: steps.tok.outputs.has == 'yes'
+        uses: actions/checkout@v4
+
+      - name: Checkout cloudling-arcana (main)
+        if: steps.tok.outputs.has == 'yes'
+        uses: actions/checkout@v4
+        with:
+          repository: Cakepp/cloudling-arcana
+          ref: main
+          token: ${{ secrets.CLOUDLING_READ_TOKEN }}
+          path: cloudling
+          persist-credentials: false
+
+      - name: Set up Python
+        if: steps.tok.outputs.has == 'yes'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Join split game into a single file
+        if: steps.tok.outputs.has == 'yes'
+        run: |
+          test -f cloudling/game/.split-map.json
+          python3 cloudling/tools/split.py join cloudling/game game/index.html
+          size=$(stat -c %s game/index.html)
+          echo "built ${size} bytes"
+          test "$size" -gt 1000000
+          grep -q '<script' game/index.html
+
+      - name: Commit and push if changed
+        if: steps.tok.outputs.has == 'yes'
+        run: |
+          git config user.name "game-sync-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/index.html
+          if git diff --cached --quiet; then
+            echo "game/index.html already up to date"
+            exit 0
+          fi
+          git commit -m "Sync game from cloudling-arcana main"
+          git push
+
+      - name: Skipped because the secret is missing
+        if: steps.tok.outputs.has != 'yes'
+        run: echo "CLOUDLING_READ_TOKEN is not set; nothing to sync."

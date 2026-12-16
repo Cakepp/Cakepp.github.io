@@ -20,3 +20,8 @@
 
 `rebuild.sh` ใช้ path แบบ `/tmp/g2` ต้องปรับ path ก่อนรันบนเครื่องของคุณ
 ถ้าแก้ซอร์สใน `src/` แล้วต้องประกอบ `index.html` ใหม่ก่อน commit
+
+## ใช้ AI ช่วยพัฒนา
+
+ดู [AI_COLLABORATION.md](AI_COLLABORATION.md) สำหรับ workflow แบ่งงานให้
+Claude, GPT และ Gemini ช่วยวางแผน ลงมือแก้ และรีวิว โดยใช้ Git เป็นแหล่งข้อมูลกลาง

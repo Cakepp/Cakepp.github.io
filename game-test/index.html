@@ -9060,7 +9060,7 @@ const JP_FIRST=RFD.length,JP_TAIL_COST=10;
 for(const k in JPART.tiles){REALMT[k]=JPART.tiles[k];const im=new Image();im.src=JPART.tiles[k];RLMIMG[k]=im}
 const JPD=[
  {n:'ป่าซากุระ',g:184,kit:'J0',ov:'rgba(255,190,225,.05)',af:.85,xf:.72,ic:'🌸',col:'#ffb8dc',cz:0,d:'เมืองซากุระ · ป่าซากุระริมธาร'},
- {n:'หมู่บ้านผีราตรี',g:189,kit:'J1',ov:'rgba(12,4,34,.24)',af:.92,xf:.83,ic:'🏮',col:'#b88aff',cz:1,d:'เมืองซากุระ · หมู่บ้านผีกลางคืน'},
+ {n:'หมู่บ้านผีราตรี',g:189,kit:'J1',ov:'rgba(10,2,30,.32)',af:.92,xf:.83,ic:'🏮',col:'#b88aff',cz:1,d:'เมืองซากุระ · หมู่บ้านผีกลางคืน'},
  {n:'นีโอเกียวโต',g:194,kit:'J2',ov:'rgba(40,0,70,.10)',af:1,xf:.95,ic:'🌃',col:'#ff7ae8',cz:1,d:'เมืองซากุระ · เมืองนีออน'}];
 JPD.forEach((j,i)=>{RFD.push({n:j.n,g:j.g,kit:j.kit,rg:-1,ov:j.ov,src:[8,9],xf:j.xf,af:j.af,zatk:RF_ZATK,zexp:RF_ZEXP,expm:RF_EXPM,zl:[4,2,0],ul:4,
  pk:[[4,5],[4,6],[6,9]],slam:.45,cz:j.cz,ic:j.ic,pre:'',sub:'เมืองซากุระ',jp:i,col:j.col,dd:j.d})});
@@ -9086,6 +9086,7 @@ function jpHere(){return RF_CUR>=0&&jpN(RF_CUR)}
 W2CH.push(['japan','⛩️','เมืองซากุระ']);
 {const _c=w2ch;w2ch=function(id){const n=RFN(id);if(n>=0&&jpN(n))return'japan';return _c.apply(this,arguments)}}
 if(typeof PLACEIC!=='undefined')for(const k in JPART.icons)PLACEIC[k]=JPART.icons[k];
+if(typeof PLTAB!=='undefined')PLTAB.japan='rf'+JP_FIRST;
 /* arrival banner (the field code says "cursed field") */
 {const _g=rfGo;rfGo=function(n,quiet){if(!jpN(n))return _g.apply(this,arguments);if(P.lv<rfLv(n)){log(RFD[n].n+' เปิดที่ Lv '+rfLv(n));return}
  _g.call(this,n,true);if(quiet||MAP!=='rf'+n)return;const r=RFD[n];burst(P,r.col,18);banner(r.ic+' เมืองซากุระ · '+r.n,1.8);if(typeof closePanel==='function')closePanel();

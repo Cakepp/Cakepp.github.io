@@ -8324,7 +8324,7 @@ const UXRW={
  tower:()=>[['mstone','หินเวท (ชั้นใหม่ทุก 5)'],['bp','แต้มบอส 8/บอส']],
  rift:()=>[['exp'],['gold'],['chest','หีบ (S ได้ 2)']],
  pq:()=>[['exp'],['gold'],['chest'],['mstone'],['ore'],['candy','ขนม 3'],['gear','อุปกรณ์'],['bp','แต้มบอส 3']],
- bex:b=>[['setp',SETS[b]?SETS[b].n:'ชิ้นชุดเซต'],['exp'],['gold'],['chest'],['bp','แต้มบอส 8']],
+ bex:b=>(SETS[b]?[['setp',SETS[b].n]]:[]).concat([['exp'],['gold'],['chest'],['bp','แต้มบอส 8']]),
  hard:b=>{const H=typeof HARD!=='undefined'&&HARD[b];return[['setp',H&&SETS[H.set]?SETS[H.set].n+' ×2':'ชิ้นชุดเซต'],['star','แร่ดาว 1–2'],['chest'],['exp'],['gold'],['bp','แต้มบอส 6']]},
  realm:()=>[['exp'],['gold'],['chest'],['rmat'],['star','แร่ดาว (สุ่ม)'],['swpn','อาวุธบอส (สุ่ม)'],['egg','ไข่ (ราชา)'],['bp','แต้มบอส 6–10']],
  story:()=>[['cshard'],['aura'],['swpn','อาวุธลายเซ็น 8%']],
@@ -8374,8 +8374,11 @@ function uxActDecor(h){if(typeof h!=='string')return h;try{
  /* sets: four piece slots per set */
  h=h.replace(/<div class="setrow"><div class="tx"><b>([^<]*)<\/b>/g,(m,n)=>{const s=Object.keys(SETS).find(k=>SETS[k].n===n);if(!s)return m;const own=setOwned(s),col=SETS[s].col||'#ffb03a';
   const pc=SETP.map(k=>`<span class="uxpc${own.has(k)?' on':''}" style="--sc:${col}" title="${SETPN[k]}"><img src="${UIRW[k==='top'?'setp':k]||UIRW.setp}" alt=""><i>${SETPN[k]}</i></span>`).join('');
-  return`<div class="setrow"><div class="tx"><b>${n}</b><div class="uxpcs">${pc}</div>`});
+  return`<div class="setrow">${uxSetBoss(s)}<div class="tx"><b>${n}</b><div class="uxpcs">${pc}</div>`});
  }catch(e){console.error(e)}return h}
+const UXBN={};function uxSetBoss(s){const S=SETS[s];if(!S)return'';if(/^rlset/.test(s))return`<span class="uxsb">${UXI('curse')}</span>`;
+ if(!(S.boss in UXBN)){let k=null;if(typeof HARD!=='undefined')for(const b in HARD)if(HARD[b].n===S.boss)k=[b,'hard'];if(!k)for(const t in MT)if(MT[t].n===S.boss&&MT[t].boss!==undefined){k=[t,'ex'];break}if(!k)for(const t in MT)if(MT[t].n===S.boss){k=[t,'ex'];break}UXBN[S.boss]=k}
+ const k=UXBN[S.boss];const im=k&&typeof bsImg==='function'?bsImg(k[0],k[1],'uxi uxbs'):null;return`<span class="uxsb">${im||UXI('sets')}</span>`}
 {const _a=actHTML;actHTML=function(){return uxActDecor(_a.apply(this,arguments))}}
 
 /* ---- main-screen shortcut row ---- */
@@ -8452,15 +8455,15 @@ setInterval(()=>{try{uxSide();const s=document.querySelector('.uxqs .uxst'),b=$(
 /* ---- warp menu: who lives there and what drops (farm maps + cursed-land fields) ---- */
 const UXMOB={};
 function uxMobIc(k){if(k in UXMOB)return UXMOB[k];const sp=typeof bsSpr==='function'?bsSpr(k):null;if(!sp)return UXMOB[k]=null;
- try{const N=24,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.imageSmoothingEnabled=false;const w=sp.width,h=sp.height,d=Math.max(1,Math.ceil(Math.max(w,h)/N));
-  g.drawImage(sp,Math.round((N-w/d)/2),Math.round(N-2-h/d),Math.round(w/d),Math.round(h/d));return UXMOB[k]=c.toDataURL('image/png')}catch(e){return UXMOB[k]=null}}
+ try{const w=sp.width,h=sp.height,z=w<=18&&h<=14?2:1,d=Math.max(1,Math.ceil(Math.max(w/36,h/28))),W=36,Hh=28,c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  const dw=Math.round(w*z/d),dh=Math.round(h*z/d);g.drawImage(sp,Math.round((W-dw)/2),Math.max(0,Hh-1-dh),dw,dh);return UXMOB[k]=c.toDataURL('image/png')}catch(e){return UXMOB[k]=null}}
 function uxMapMobs(id){const n=RFN(id);if(n<0||typeof RFD==='undefined'||!RFD[n]||!RFD[n].rfSp)return[];const seen=new Set(),out=[];
- for(const k of RFD[n].rfSp.flat()){if(/s$/.test(k))continue;const nm=MT[k]&&MT[k].n;if(!nm||seen.has(nm))continue;const ic=uxMobIc(k);if(!ic)continue;seen.add(nm);out.push([ic,nm,/x$|y$/.test(k)]);if(out.length>=5)break}return out}
+ for(const k of RFD[n].rfSp.flat()){if(/s$/.test(k))continue;const nm=MT[k]&&MT[k].n;if(!nm)continue;const base=nm.replace(/ดุ$/,'');if(seen.has(base))continue;const ic=uxMobIc(k);if(!ic)continue;seen.add(base);out.push([ic,nm]);if(out.length>=4)break}return out}
 function uxWarpDecor(h){if(typeof h!=='string')return h;try{
- h=h.replace(/(data-a="wgo:(rf\d+)"[^>]*>(?:(?!<button)[\s\S])*?<span class="w2tx"><b>[^<]*<\/b><small>[^<]*<\/small>)/g,(m,a,id)=>{const M=uxMapMobs(id);
-  const mob=M.length?`<span class="uxmobs">${M.map(([ic,nm,el])=>`<img class="uxmob${el?' el':''}" src="${ic}" alt="${esc(nm)}" title="${esc(nm)}">`).join('')}</span>`:'';
-  const L=[['exp'],['gold'],['gear','อุปกรณ์'],['rmat','วัตถุดิบ']];
-  return a+`<span class="uxwrw">${mob}${L.map(x=>`<img class="uxwr" src="${UIRW[x[0]]}" alt="" title="${x[1]||UIRWN[x[0]]}">`).join('')}</span>`});
+ h=h.replace(/(data-a="wgo:((?:rf|isle)\d+)"[^>]*>(?:(?!<button)[\s\S])*?<span class="w2tx"><b>[^<]*<\/b><small>[^<]*<\/small>)/g,(m,a,id)=>{const M=/^rf/.test(id)?uxMapMobs(id):[];
+  const mob=M.length?`<b>มอน</b><span class="uxmobs">${M.map(([ic,nm])=>`<img class="uxmob" src="${ic}" alt="${esc(nm)}" title="${esc(nm)}">`).join('')}</span>`:'';
+  const L=/^rf/.test(id)?[['exp'],['gold'],['gear','อุปกรณ์'],['rmat','วัตถุดิบ']]:[['exp'],['gold'],['gear','อุปกรณ์'],['card','การ์ดมอน']];
+  return a+`<span class="uxwrw">${mob}<b>ดรอป</b>${L.map(x=>`<img class="uxwr" src="${UIRW[x[0]]}" alt="" title="${x[1]||UIRWN[x[0]]}">`).join('')}</span>`});
  }catch(e){console.error(e)}return h}
 {const _w=warpHTML;warpHTML=function(){return uxWarpDecor(_w.apply(this,arguments))}}
 
@@ -8489,16 +8492,21 @@ let uxBk='';
 #frame #hud.mopen .side.uxside>.uxsec{display:flex;grid-column:1/-1;align-items:center;gap:8px;margin:4px 2px -2px;font:600 13px/1.2 Mitr,sans-serif;color:#8c6856}
 #frame #hud.mopen .side.uxside>.uxsec::after{content:'';flex:1;height:2px;border-radius:1px;background:#ead2bc}
 #frame #hud.mopen .side.uxside>button.pp{height:70px!important}
+#frame #hud.mopen .side.uxside>button.uxhide{display:none!important}
+#frame #hud.mopen .side.uxside>button.pp img{width:32px!important;height:32px!important}
+#frame #hud.mopen .side.uxside .uxqs button,#frame #hud.mopen .side.uxside>button.uxclose{border-image:none!important;width:auto!important;height:auto!important;min-height:0!important;box-shadow:none!important;flex-direction:row!important;margin:0!important}
+#frame #hud.mopen .side.uxside .uxqs button img{width:32px!important;height:32px!important}
+#frame #hud.mopen .side.uxside .uxqs button span{position:static!important;transform:none!important;color:#3a2230!important;text-shadow:none!important;font:600 13px/1 Mitr,sans-serif!important}
 #frame #hud.mopen .side.uxside>button.pp .lb{font-size:12px!important;white-space:nowrap}
 #frame #hud.mopen .side.uxside>button[data-k="act"],#frame #hud.mopen .side.uxside>button[data-k="warp"]{filter:drop-shadow(0 0 0 #ffeccb)}
 #frame #hud.mopen .side.uxside>.uxqs{display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;background:#fffaf2;border:2.5px solid #3a2230;border-radius:12px;box-shadow:0 3px 0 #3a2230;font:500 13px/1 Mitr,sans-serif;color:#3a2230}
-#frame .uxqs .uxq{display:flex;align-items:center;gap:4px;min-height:34px;padding:0 8px 0 0;border:0;background:none;font:600 13px/1 Mitr,sans-serif;color:#3a2230;cursor:pointer}
+#frame #hud .uxqs .uxq{display:flex!important;align-items:center;gap:4px;padding:0 8px 0 0!important;border:0!important;background:none!important;font:600 13px/1 Mitr,sans-serif;color:#3a2230;cursor:pointer}
 #frame .uxqs .uxq img{width:32px;height:32px}
 #frame .uxqs .uxst{font-style:normal;font-size:11px;padding:2px 8px;border-radius:9px;border:2px solid #3a2230;background:#7cd682}#frame .uxqs .uxst.off{background:#d8cfd6}
 #frame .uxqs .uxzm{display:flex;align-items:center;gap:5px}
-#frame .uxqs .uxq.uxs{width:30px;height:30px;min-height:0;padding:0;justify-content:center;border:2.5px solid #3a2230;border-radius:9px;background:#ffd84a;box-shadow:0 2px 0 #3a2230;font-size:17px}
+#frame #hud .uxqs .uxq.uxs{width:32px!important;height:32px!important;padding:0!important;justify-content:center;border:2.5px solid #3a2230!important;border-radius:9px!important;background:#ffd84a!important;box-shadow:0 2px 0 #3a2230!important;font:700 17px/1 Mitr,sans-serif!important;color:#3a2230!important}
 #frame #hud.mopen .side.uxside>#sndP:not([hidden]){display:block;position:static;grid-column:1/-1;width:auto}
-#frame #hud.mopen .side.uxside>.uxclose{display:flex;position:absolute;top:-16px;right:10px;width:36px;height:36px;align-items:center;justify-content:center;border:2.5px solid #3a2230;border-radius:10px;background:#ffeef0;box-shadow:0 3px 0 #3a2230;font:700 16px/1 Mitr,sans-serif;color:#3a2230;cursor:pointer;z-index:2}
+#frame #hud.mopen .side.uxside>button.uxclose{display:flex!important;position:absolute!important;top:-18px;right:10px;width:38px!important;height:38px!important;align-items:center;justify-content:center;border:2.5px solid #3a2230!important;border-radius:10px!important;background:#ffeef0!important;box-shadow:0 3px 0 #3a2230!important;font:700 16px/1 Mitr,sans-serif;color:#3a2230;cursor:pointer;z-index:2}
 /* panels: icons, reward strips */
 #frame #panel h3.uxh3{display:flex;align-items:center;gap:8px}#frame #panel h3.uxh3 img.uxhi{width:32px;height:32px;flex:0 0 32px}
 #frame #panel .atabs.uxtabs{grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:5px}
@@ -8522,12 +8530,14 @@ let uxBk='';
 #frame #panel .chic.uxic{font-size:0;display:flex;align-items:center;justify-content:center}#frame #panel .chic.uxic img{width:32px;height:32px}
 #frame #panel .uxdqf{flex:1;min-width:0}
 #frame #panel .uxpcs{display:flex;gap:4px;margin:4px 0 2px}
-#frame #panel .uxpc{display:flex;align-items:center;gap:2px;padding:1px 5px 1px 1px;border-radius:8px;border:2px solid var(--sc);background:#fff;opacity:.42;filter:grayscale(.8);font:500 10px/1 Mitr,sans-serif;color:#3a2230}
-#frame #panel .uxpc.on{opacity:1;filter:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--sc) 35%,transparent)}
+#frame #panel .uxsb{flex:0 0 40px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;align-self:flex-start}#frame #panel .uxsb img{width:40px;height:40px}#frame #panel .uxsb img.uxi:not(.uxbs){width:32px;height:32px}
+#frame #panel .uxpc{display:flex;align-items:center;gap:2px;padding:1px 5px 1px 1px;border-radius:8px;border:2px dashed var(--sc);background:#fff;opacity:.6;font:500 10px/1 Mitr,sans-serif;color:#3a2230}
+#frame #panel .uxpc.on{opacity:1;border-style:solid;box-shadow:0 0 0 2px color-mix(in srgb,var(--sc) 35%,transparent)}
 #frame #panel .uxpc img{width:20px;height:20px}#frame #panel .uxpc i{font-style:normal}
 #frame #panel .uxwrw{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:3px}
-#frame #panel .uxmobs{display:inline-flex;gap:1px;padding:1px 3px;margin-right:4px;border-radius:7px;background:rgba(58,34,48,.08)}
-#frame #panel img.uxmob{width:24px;height:24px;image-rendering:pixelated;display:block}#frame #panel img.uxmob.el{filter:drop-shadow(0 0 1px #ff5d8f)}
+#frame #panel .uxmobs{display:inline-flex;gap:0;padding:0 2px;margin-right:2px;border-radius:7px;background:rgba(58,34,48,.08)}
+#frame #panel img.uxmob{width:36px;height:28px;image-rendering:pixelated;display:block}
+#frame #panel .uxwrw>b{font:600 10px/1 Mitr,sans-serif;color:#8c6856;margin:0 2px 0 4px}#frame #panel .uxwrw>b:first-child{margin-left:0}
 #frame #panel img.uxwr{width:20px;height:20px;image-rendering:pixelated;display:block}
 #frame #bossBar.uxbb{padding-left:52px!important;position:relative;min-height:46px}
 #frame #bossBar img.uxbic{position:absolute;left:6px;top:50%;width:40px;height:40px;transform:translateY(-50%);image-rendering:pixelated;pointer-events:none}

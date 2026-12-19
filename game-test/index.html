@@ -8377,7 +8377,7 @@ function uxActDecor(h){if(typeof h!=='string')return h;try{
   return`<div class="setrow">${uxSetBoss(s)}<div class="tx"><b>${n}</b><div class="uxpcs">${pc}</div>`});
  }catch(e){console.error(e)}return h}
 const UXBN={};function uxSetBoss(s){const S=SETS[s];if(!S)return'';if(/^rlset/.test(s))return`<span class="uxsb">${UXI('curse')}</span>`;
- if(!(S.boss in UXBN)){let k=null;if(typeof HARD!=='undefined')for(const b in HARD)if(HARD[b].n===S.boss)k=[b,'hard'];if(!k)for(const t in MT)if(MT[t].n===S.boss&&MT[t].boss!==undefined){k=[t,'ex'];break}if(!k)for(const t in MT)if(MT[t].n===S.boss){k=[t,'ex'];break}UXBN[S.boss]=k}
+ if(!(S.boss in UXBN)){let k=null;if(typeof HARD!=='undefined')for(const b in HARD)if(HARD[b].n===S.boss)k=[b,'hard'];if(!k)for(const t in MT)if(MT[t].n===S.boss&&MT[t].boss!==undefined){k=[t,'ex'];break}if(!k)for(const t in MT)if(MT[t].n===S.boss){k=[t,'ex'];break}if(!k&&MT[s])k=[s,'ex'];if(!k)for(const t in MT)if(MT[t].n&&MT[t].n.startsWith(S.boss)&&bsSpr(t)){k=[t,'ex'];break}UXBN[S.boss]=k}
  const k=UXBN[S.boss];const im=k&&typeof bsImg==='function'?bsImg(k[0],k[1],'uxi uxbs'):null;return`<span class="uxsb">${im||UXI('sets')}</span>`}
 {const _a=actHTML;actHTML=function(){return uxActDecor(_a.apply(this,arguments))}}
 
@@ -8449,7 +8449,7 @@ function uxSide(){const sd=document.querySelector('#hud .side');if(!sd||sd.class
   if(k==='snd'){const p=$('sndP');if(p)p.hidden=!p.hidden}else if(k==='zo'){const z=$('zOut');if(z)z.click()}else if(k==='zi'){const z=$('zIn');if(z)z.click()}
   else if(k==='opts'){$('menuB').click();if(op)op.click();else openPanel('opts')}});
  for(const ic of sd.querySelectorAll('img'))ic.draggable=false}
-setInterval(()=>{try{uxSide();const s=document.querySelector('.uxqs .uxst'),b=$('sndB');if(s&&b){const m=/🔇/.test(b.textContent);s.textContent=m?'ปิด':'เปิด';s.classList.toggle('off',m)}}catch(e){}},600);
+setInterval(()=>{try{uxSide();{const sd=document.querySelector('#hud .side.uxside'),sp=$('sndP');if(sd&&sp&&sp.parentElement!==sd){sp.classList.add('uxsp');sd.appendChild(sp)}}const s=document.querySelector('.uxqs .uxst'),b=$('sndB');if(s&&b){const m=/🔇/.test(b.textContent);s.textContent=m?'ปิด':'เปิด';s.classList.toggle('off',m)}}catch(e){}},600);
 
 
 /* ---- warp menu: who lives there and what drops (farm maps + cursed-land fields) ---- */
@@ -8504,7 +8504,7 @@ let uxBk='';
 #frame .uxqs .uxq img{width:32px;height:32px}
 #frame .uxqs .uxst{font-style:normal;font-size:11px;padding:2px 8px;border-radius:9px;border:2px solid #3a2230;background:#7cd682}#frame .uxqs .uxst.off{background:#d8cfd6}
 #frame .uxqs .uxzm{display:flex;align-items:center;gap:5px}
-#frame #hud .uxqs .uxq.uxs{width:32px!important;height:32px!important;padding:0!important;justify-content:center;border:2.5px solid #3a2230!important;border-radius:9px!important;background:#ffd84a!important;box-shadow:0 2px 0 #3a2230!important;font:700 17px/1 Mitr,sans-serif!important;color:#3a2230!important}
+#frame #hud.mopen .side.uxside .uxqs button.uxq.uxs{width:32px!important;height:32px!important;padding:0!important;justify-content:center;border:2.5px solid #3a2230!important;border-radius:9px!important;background:#ffd84a!important;box-shadow:0 2px 0 #3a2230!important;font:700 17px/1 Mitr,sans-serif!important;color:#3a2230!important}
 #frame #hud.mopen .side.uxside>#sndP:not([hidden]){display:block;position:static;grid-column:1/-1;width:auto}
 #frame #hud.mopen .side.uxside>button.uxclose{display:flex!important;position:absolute!important;top:-18px;right:10px;width:38px!important;height:38px!important;align-items:center;justify-content:center;border:2.5px solid #3a2230!important;border-radius:10px!important;background:#ffeef0!important;box-shadow:0 3px 0 #3a2230!important;font:700 16px/1 Mitr,sans-serif;color:#3a2230;cursor:pointer;z-index:2}
 /* panels: icons, reward strips */

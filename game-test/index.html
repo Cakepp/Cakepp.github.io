@@ -1469,7 +1469,7 @@ function kill(m){m.dead=true;if(m.t==='shadowself')trialWin();pmKill(m);if(MAP==
   if(R()<(m.boss?1:m.leader?.3*(1+.25*AN):.04))dropAt(m,'ore',m.boss?ri(3,5):1);
   const tier=gTier(d.lv);
   if(R()<(m.boss?1:m.leader?.25*(1+.25*AN):.015)*(1+(P.B['drop%']||0)/100))dropAt(m,'gear',0,rarUp(makeGear(tier,m.boss?2:m.leader?1:0),m,d.lv));
-  if(m.tag==='rare')cardDrop(m);else if(CARD[cardK(m.t)]){const ck=cardK(m.t),cr=m.boss==='world'?(typeof WBX!=='undefined'&&WBX[m.t]?1/5:1/4):m.boss?1/8:m.leader?1/40:1/400;P.pity=P.pity||{};const pv=(P.pity[ck]||0)+cr;if(R()<cr||pv>=(m.boss?1.5:2)-1e-9){P.pity[ck]=0;cardDrop(m,ck)}else P.pity[ck]=pv}}
+  if(m.tag==='rare')cardDrop(m);else if(CARD[cardK(m.t)]){const ck=cardK(m.t),cr=(m.boss==='world'?(typeof WBX!=='undefined'&&WBX[m.t]?1/5:1/4):m.boss?1/8:m.leader?1/40:1/400)/2/*2026-12-21 Cake: cards 2x rarer (docs/44)*/;P.pity=P.pity||{};const pv=(P.pity[ck]||0)+cr;if(R()<cr||pv>=(m.boss?1.5:2)-1e-9){P.pity[ck]=0;cardDrop(m,ck)}else P.pity[ck]=pv}}
  if(mine&&P.story){if(m.t==='chimebird'&&P.story.bell===1&&P.story.frag<10&&R()<.35)dropAt(m,'frag',1);if(m.t==='kiteking'&&P.story.bell===2){P.story.bell=3;log('ระฆังเงียบ: กลับไปหาป้าระฆังเพื่อรับรางวัล')}}
  if(m.tag==='sw'&&G.swarm){G.swarm.left--}
  if(m.tag==='pq'&&G.pq&&G.pq.stage===1&&R()<.75)dropAt(m,'key',1);
@@ -3187,7 +3187,7 @@ function chHard(b){const H=HARD[b];if(!H)return;if(P.lv<H.lv){log('ปลดท�
  banner('💀 '+H.n+' (โหมดยาก) Lv '+Math.max(P.lv,H.lv),2.4);G.shake=.6;log(full?'โหมดยาก: รางวัลเต็มวันนี้เหลือ '+hdLeft(b)+' รอบ · ท่าใหม่ '+H.mv+' · เลือดต่ำกว่า 50% เร็วขึ้น':'รางวัลเต็มวันนี้หมดแล้ว · รอบนี้ได้แต้มบอสครึ่งเดียว')}
 function hardWin(m){const c=G.ch,b=c.hb,H=HARD[b];G.chCd={...(G.chCd||{}),['h_'+b]:G.t+120};P.hdw=P.hdw||{};P.hdw[b]=(P.hdw[b]||0)+1;
  if(c.full){const d=hdToday();d.n[b]=(d.n[b]||0)+1;chReward(.3,1);setDrop(H.set);setDrop(H.set);const st=1+Math.floor(R()*2);P.star=(P.star||0)+st;log('ได้แร่ดาว ⭐ '+st+' (มี '+P.star+')');dropAt(P,'chest',P.lv+10);
-  const ck=cardK(m.t);if(CARD[ck]&&R()<1/8)cardDrop(m,ck);chEnd(1,'💀 ปราบ '+H.n+'! (รางวัลเต็มเหลือ '+hdLeft(b)+' รอบวันนี้)')}
+  const ck=cardK(m.t);if(CARD[ck]&&R()<1/16)cardDrop(m,ck);chEnd(1,'💀 ปราบ '+H.n+'! (รางวัลเต็มเหลือ '+hdLeft(b)+' รอบวันนี้)')}
  else chEnd(1,'💀 ปราบ '+H.n+'! (แต้มบอสครึ่งเดียว)')}
 const _killH=kill;kill=function(m){const was=m.dead,c=G.ch,hw=c&&c.k==='hard'&&m===c.b;const r=_killH.apply(this,arguments);try{if(!was&&hw&&G.ch===c)hardWin(m)}catch(e){console.error(e)}return r};
 /* 4-piece effects */
@@ -3260,7 +3260,7 @@ function styGo(k,rep){const c=STYC[k],a=styAR();if(!c)return;if(!rep&&!(a.cur===
   {const n=allies.filter(x=>x.pal&&!x.out).length;if(n)m.mhp=m.hp=Math.round(m.mhp*(1+.3*n))}G.ch.b=m;m.ex=1;m.story=k;m.dn=c.bn;m.dl=Math.max(P.lv,c.lv);m.sc=(m.sc||MT[c.b].sc||1)*1.1;banner('📜 '+c.bn+' · บทที่ '+(CHS.indexOf(c)+1),2.4);G.shake=.6};
  if(rep)go();else dlg(c,c.pre,go)}
 function styWin(m){const c=STYC[G.ch.sk],a=styAR(),first=!a.done[c.k];G.chCd={...(G.chCd||{}),['s_'+c.k]:G.t+120};chReward(.25,1);
- a.sp=(a.sp||0)+1;const sig=R()<SIG_RATE||a.sp>=SIG_PITY;const ck=cardK(m.t);if(CARD[ck]&&R()<1/8)cardDrop(m,ck);
+ a.sp=(a.sp||0)+1;const sig=R()<SIG_RATE||a.sp>=SIG_PITY;const ck=cardK(m.t);if(CARD[ck]&&R()<1/16)cardDrop(m,ck);
  if(first){a.done[c.k]=1;a.cur=null;a.s=0;a.n=0;const t=TR();gainMajor(c.maj);P.look=P.look||defLook();P.look.wr=P.look.wr||{};if(!P.look.wr.aura)P.look.wr.aura='arc_'+c.k;
   chEnd(1,'✨ ได้เศษไพ่ '+c.cn+' + ออร่าไพ่!');log('เศษไพ่เปิดไพ่ '+MAJ[c.maj].n+' ในหมอดูปุย · ออร่าไพ่'+c.cn+' ใส่ได้ในตู้เสื้อผ้า');if(sig)sigGive(c.k);dlg(c,c.post)}
  else{chEnd(1,'📜 ปราบ'+c.bn+'อีกครั้ง!');if(sig)sigGive(c.k)}save()}
@@ -10139,6 +10139,44 @@ function pcTick(){const s=G.pcShuf;if(s){s.t+=.016;if(s.t>.45||!P)G.pcShuf=null;
 #frame .pcfcard.op img{border:3px solid #ffcf3a;width:72px;height:102px;animation:pcrev .5s steps(5)}#frame .pcfcard.op.rev img{transform:rotate(180deg)}#frame .pcfcard.dn{opacity:.45}
 @keyframes pcrev{0%{transform:scaleX(0)}}
 #frame .pcfres{text-align:center;background:#fff8ec;border:2px solid var(--plum,#5a2a4a);padding:6px;font-size:13px}
+`;document.head.appendChild(st)}
+/* ---------- 2026-12-21 round 2: tarot button with ready gauge, own spot, auto (hold to toggle). Damage/cooldowns unchanged ---------- */
+let PCB={k:'',g:-1,r:-1,a:-1,n:-1,dl:0,hold:null,skip:0,at:0};
+function pcBtn(){const b=$('syt');if(!b)return null;if(!b.querySelector('.pctart')){b.classList.add('pctar');const im=document.createElement('img');im.className='pctart';im.alt='';b.prepend(im);const g=document.createElement('i');g.className='pcgauge';b.appendChild(g);const n=document.createElement('b');n.className='pccnt';b.appendChild(n);const a=document.createElement('em');a.className='pcauto';a.textContent='AUTO';b.appendChild(a);PCB.k='';PCB.g=PCB.r=PCB.a=PCB.n=-1}return b}
+function pcBtnTick(){const b=pcBtn();if(!b||!P)return;const t=P.tarot,on=!!(t&&t.on),k=on&&t.tk&&MAJ[t.tk]?t.tk:'',cd=k?MAJ[k].cd||1:1,left=Math.max(0,G.tcd||0),g=k?Math.min(1,left/cd):1,step=Math.round(g*20)/20,rd=k&&left<=0?1:0,au=on&&t.auto?1:0,n=on&&Array.isArray(t.deck)?t.deck.length:0;
+ if(PCB.k!==k){PCB.k=k;const im=b.querySelector('.pctart');if(im){if(k&&TAROTI[k]){im.src=TAROTI[k];im.hidden=false}else im.hidden=true}b.classList.toggle('pchas',!!k)}
+ if(PCB.g!==step){PCB.g=step;const gi=b.querySelector('.pcgauge');if(gi)gi.style.height=(step*100)+'%'}
+ if(PCB.r!==rd){PCB.r=rd;b.classList.toggle('pcready',!!rd)}if(PCB.a!==au){PCB.a=au;b.classList.toggle('pcauto-on',!!au)}
+ if(PCB.n!==n){PCB.n=n;const c=b.querySelector('.pccnt');if(c)c.textContent=n>1?String(n):''}}
+function pcAutoTick(){const t=P&&P.tarot;if(!t||!t.on||!t.auto||P.dead||!t.tk||(G.tcd||0)>0)return;const now=G.t||0;if(now-PCB.at<.25)return;PCB.at=now;const k=t.tk;let go=false;
+ const near=inR(P.x,P.y,5);if(k==='star')go=P.hp<P.mhp*.6||allies.some(a=>!a.down&&a.hp>0&&a.hp<a.mhp*.5);
+ else if(k==='strength')go=near.length>=3||mons.some(m=>!m.dead&&m.boss&&Math.hypot(m.x-P.x,m.y-P.y)<8);
+ else go=near.length>0;if(go)tarotSkill()}
+function pcAutoSet(v){const t=TR();if(!t.on){log('ยังไม่มีสำรับไพ่ทาโรต์ (คุยกับหมอดูปุยตอน Lv '+TAR_LV+')');return}t.auto=v==null?!t.auto:!!v;txt(P,t.auto?'ไพ่ทาโรต์: ออโต้':'ไพ่ทาโรต์: กดเอง','#c9b8ff');save();try{drawPanel()}catch(e){}}
+{const _pt=pcTick;pcTick=function(){_pt.apply(this,arguments);try{pcBtnTick();pcAutoTick()}catch(e){}}}
+/* hold the tarot button to toggle auto; the click that ends a hold does not fire the card */
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#syt');if(!b)return;clearTimeout(PCB.hold);PCB.hold=setTimeout(()=>{PCB.hold=null;PCB.skip=Date.now();pcAutoSet()},550)},true);
+for(const ev of['pointerup','pointercancel','pointerleave'])document.addEventListener(ev,e=>{if(PCB.hold&&e.target.closest&&e.target.closest('#syt')){clearTimeout(PCB.hold);PCB.hold=null}},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#syt');if(b&&Date.now()-PCB.skip<700){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#syt'))e.preventDefault()},true);
+/* own spot: the tarot button no longer hides when the talk/pick-up button takes its place near an NPC */
+{const _lc=layoutCluster;layoutCluster=function(){const r=_lc.apply(this,arguments);try{const el=$('syt'),a=$('skA');if(el&&a&&typeof ctlWide==='function'&&typeof ctlNear==='function'&&ctlNear()){const wide=ctlWide(),sc=wide?.96:1,AX=74,AY=82,dx=wide?-370:42,dy=wide?-12:448,w=el.offsetWidth||50,h=el.offsetHeight||50;el.classList.remove('off4');el.style.right=(AX-dx*sc-w/2)+'px';el.style.bottom=(AY+dy*sc-h/2)+'px'}}catch(e){}return r}}
+{let PCNR=null;const _pt2=pcTick;pcTick=function(){_pt2.apply(this,arguments);try{if(typeof ctlNear==='function'){const n=ctlNear();if(n!==PCNR){PCNR=n;layoutCluster()}}}catch(e){}}}
+/* tarot panel: auto switch under the deck */
+{const _td=tsDeck;tsDeck=function(){const t=TR();return _td.apply(this,arguments)+`<div class="pcautorow"><button class="${t.auto?'gr':'cream'}" data-a="pcau">ไพ่ออโต้: ${t.auto?'เปิด':'ปิด'}</button><span class="small">ออโต้ใช้ไพ่โจมตีเมื่อมีมอนใกล้ · The Star เมื่อ HP ต่ำกว่า 60% · Strength เมื่อสู้บอสหรือมอน 3 ตัวขึ้นไป · กดค้างที่ปุ่มไพ่เพื่อสลับได้</span></div>`}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#panel [data-a="pcau"]');if(!b||!P)return;e.stopPropagation();e.preventDefault();pcAutoSet()},true);
+{const st=document.createElement('style');st.textContent=`
+#syt.pctar{overflow:hidden}#syt.pctar .pctart{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:cover;object-position:50% 18%;border-radius:inherit;image-rendering:pixelated;z-index:0}
+#syt.pctar.pchas>img:not(.pctart){opacity:0}#syt.pctar kbd,#syt.pctar small{position:relative;z-index:2}
+#syt.pctar .pcgauge{position:absolute;left:3px;right:3px;top:3px;height:100%;max-height:calc(100% - 6px);background:rgba(42,20,48,.72);border-bottom:2px solid #ffd65a;z-index:1;pointer-events:none;border-radius:inherit}
+#syt.pctar.pcready .pcgauge{border-bottom:0}
+#syt.pctar.pcready{animation:pcrdy 1s steps(2) infinite;box-shadow:0 0 0 3px #ffd65a}
+@keyframes pcrdy{50%{box-shadow:0 0 0 3px #fff6c8;transform:translateY(-2px)}}
+#syt.pctar .pccnt{position:absolute;left:0;bottom:0;z-index:2;min-width:14px;font:700 10px/14px Mitr,sans-serif;color:#fff;background:#ff6f9c;text-align:center}
+#syt.pctar .pccnt:empty{display:none}
+#syt.pctar .pcauto{display:none;position:absolute;right:0;top:0;z-index:2;font:700 8px/11px Mitr,sans-serif;font-style:normal;color:#fff;background:#2f9a6a;padding:0 2px}
+#syt.pctar.pcauto-on .pcauto{display:block}
+#frame .pcautorow{display:flex;gap:8px;align-items:center;margin:4px 0 8px;font-size:12px}#frame .pcautorow button{flex:none}
 `;document.head.appendChild(st)}
 /* ---------- input ---------- */
 const KM={w:'up',arrowup:'up',s:'down',arrowdown:'down',a:'left',arrowleft:'left',d:'right',arrowright:'right'};

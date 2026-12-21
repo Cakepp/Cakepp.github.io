@@ -9865,6 +9865,56 @@ const MFXT=[];
 /* the old soft 'claw' spark for plain monster hits is replaced by the effects above (bosses keep theirs) */
 {let _mx=null;const _mh=mhit;mhit=function(m){_mx=m;try{return _mh.apply(this,arguments)}finally{_mx=null}};
  if(typeof vfx==='function'){const _v=vfx;vfx=function(o){if(!mfxOff&&_mx&&o&&o.k==='claw'&&o.foe&&MT[_mx.t]&&!MT[_mx.t].boss)return;return _v.apply(this,arguments)}}}
+/* ---------- v5.87 แมพสบายตา (Cake 21 Dec: "บางแมพ เช่นพวกแมพม่วงๆน้ำเงิน มันดูตาลาย") ----------
+ Ground tiles on many maps are per-pixel noise (bright specks on a dark base), floor variants that differ a lot in brightness,
+ and water that flips between two noisy frames. Close up on a phone that reads as shimmer. This module softens only the look:
+ each ground tile keeps its pixel grid and its pattern, but the pixel-to-pixel contrast (speckle) is lowered, every variant is
+ pulled toward the group's average colour, and harsh colours lose some saturation. Strength is set per map in CALM below.
+ Monsters, stats, drops, NPCs, map layout and the new town plaza tiles (7+) are untouched. Plan: docs/43-calm-maps.md */
+const CALM={
+ def:{sp:0,hf:.8,lf:.4,sat:1,w:.75,fl:.85},
+ /* purple and navy maps that read as busy: stronger */
+ isle5:{sp:2,hf:.5,lf:.5,sat:.8,w:.45,fl:.55},isle6:{sp:2,hf:.55,lf:.55,sat:.85,w:.45,fl:.5},
+ rf6:{sp:2,hf:.5,lf:.6,sat:.85,w:.45,fl:.55},rf8:{sp:2,hf:.5,lf:.6,sat:.85,w:.45,fl:.55},rf13:{sp:2,hf:.55,lf:.6,sat:.85,w:.45,fl:.5},
+ rf15:{sp:2,hf:.5,lf:.6,sat:.85,w:.45,fl:.55},rf16:{sp:2,hf:.5,lf:.6,sat:.8,w:.45,fl:.5},
+ /* darker purple-brown fields: a bit stronger than default */
+ rf3:{sp:2,hf:.6,lf:.55,sat:.9,w:.5,fl:.6},rf7:{sp:2,hf:.6,lf:.55,sat:.9,w:.5,fl:.6},rf4:{sp:1,hf:.65,lf:.55,sat:.9,w:.55,fl:.6},
+ /* hub town was just redone (PR #67) and is calm already: leave it as it is */
+ town:null
+};
+function calmKey(){return RF_CUR>=0?'rf'+RF_CUR:MAP}
+function calmCfg(){const k=calmKey();return k in CALM?CALM[k]:CALM.def}
+const CALMA=new WeakMap();
+function calmMean(d){let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>8){r+=d[i];g+=d[i+1];b+=d[i+2];n++}return n?[r/n,g/n,b/n]:null}
+function calmOne(im,gm,o,water){
+ if(!im||!im.width||!im.height)return null;const w=im.width,h=im.height,c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');q.drawImage(im,0,0);
+ let id;try{id=q.getImageData(0,0,w,h)}catch(e){return null}const d=id.data,tm=calmMean(d);if(!tm)return c;
+ /* 1. lone specks: a pixel that matches at most one of its 8 neighbours takes the colour most of them share, sp passes (crisp, no blur; off on bright maps so small flowers stay) */
+ const src=Uint8ClampedArray.from(d),near=(a,b)=>Math.abs(src[a]-src[b])+Math.abs(src[a+1]-src[b+1])+Math.abs(src[a+2]-src[b+2])<30;
+ for(let pass=0;pass<(o.sp||0);pass++){const s2=pass?Uint8ClampedArray.from(d):src;if(pass)src.set(s2);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=(y*w+x)*4;if(src[k+3]<=8)continue;const nb=[];
+  for(let yy=y-1;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++){if((xx===x&&yy===y)||xx<0||yy<0||xx>=w||yy>=h)continue;const kk=(yy*w+xx)*4;if(src[kk+3]>8)nb.push(kk)}
+  if(nb.length<5||nb.filter(kk=>near(k,kk)).length>1)continue;
+  let best=-1,bn=0;for(const a of nb){const n=nb.filter(b=>near(a,b)).length;if(n>bn){bn=n;best=a}}if(best>=0&&bn>=2)for(let i=0;i<3;i++)d[k+i]=src[best+i]}}
+ /* 2. flatter: every pixel moves toward the tile's own average (keeps the pattern, lowers its contrast), 3. variants pulled toward the group average, 4. softer saturation */
+ const hf=water?o.w:o.hf,lf=o.lf;
+ for(let k=0;k<d.length;k+=4){if(d[k+3]<=8)continue;let v=[0,1,2].map(i=>tm[i]+(d[k+i]-tm[i])*hf+(gm?(gm[i]-tm[i])*lf:0));
+  const L=v[0]*.3+v[1]*.59+v[2]*.11;v=v.map(x=>L+(x-L)*o.sat);for(let i=0;i<3;i++)d[k+i]=Math.max(0,Math.min(255,Math.round(v[i])))}
+ q.putImageData(id,0,0);return c}
+function calmSet(v,t){const o=calmCfg();if(!o)return v;const key=calmKey()+'|'+t;let e=CALMA.get(v);if(e&&e.key===key)return e.out;
+ if(!v.every(im=>im&&im.width>1&&(im.complete!==false)))return v;
+ const ms=v.map(im=>{try{const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,0,0);return calmMean(q.getImageData(0,0,im.width,im.height).data)}catch(e){return null}}).filter(Boolean);
+ const gm=ms.length?[0,1,2].map(i=>ms.reduce((s,m)=>s+m[i],0)/ms.length):null;
+ const out=v.map(im=>calmOne(im,gm,o,t===6)||im);CALMA.set(v,{key,out});return out}
+{const _mt=mapTiles;mapTiles=function(t){const v=_mt(t);if(!Array.isArray(v)||t>=7||!v.length)return v;try{return calmSet(v,t)}catch(e){return v}}}
+/* tiny flat ground marks (grass tufts, scratches, dots, up to 12x7 px, ~570 per farm map) are drawn fainter so they stop reading as glitter.
+   Same props, same places; only the picture each one points to is a faded copy. Town props and anything scaled or lit are left as they are. */
+const CALMF=new WeakMap();let calmDeco=null,calmDM='';
+function calmFade(c,a){let m=CALMF.get(c);if(!m){m={};CALMF.set(c,m)}if(!m[a]){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const g=o.getContext('2d');g.globalAlpha=a;g.drawImage(c,0,0);o._calmOf=c;m[a]=o}return m[a]}
+function calmDecoPass(){const k=calmKey();if(deco===calmDeco&&calmDM===k)return;calmDeco=deco;calmDM=k;const o=calmCfg();if(!o)return;const a=o.fl;if(!(a<1))return;
+ const keep=new Set(typeof TWIMG!=='undefined'?Object.values(TWIMG):[]);
+ for(const d of deco){const c=d.c&&d.c._calmOf||d.c;if(!c||!c.width||d.sc||d.lamp||keep.has(c)||c.height>7||c.width>12)continue;d.c=calmFade(c,a)}}
+{const _r=render;render=function(){try{calmDecoPass()}catch(e){}return _r.apply(this,arguments)}}
 /* ---------- input ---------- */
 const KM={w:'up',arrowup:'up',s:'down',arrowdown:'down',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
 function target(){const m=nearest(9);if(m){P.tg=m;P.dest=null;P.path=null}else log('ไม่มีมอนสเตอร์ใกล้ ๆ')}

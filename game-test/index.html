@@ -4911,7 +4911,7 @@ const TKK=new Set(['tc_swap','tc_show','tc_decoy','tc_bomb','tc_cheat','tc_wheel
 /* ---------- hand HUD over the player + card projectile ---------- */
 let TKSPR=null;function tkSpr(){if(TKSPR)return TKSPR;TKSPR={};try{const H=ART_J6.HUD;for(const k in H)if(/^(card_|suit_|proj_card)/.test(k))TKSPR[k]=spr(H[k].rows,H[k].pal)}catch(e){}return TKSPR}
 {const _sd=setDraw;setDraw=function(){_sd.apply(this,arguments);try{if(!tkOn()||P.dead)return;const h=tkHand();if(!h.length)return;const S=tkSpr(),sx=SX(P.x,P.y),sy=SY(P.x,P.y)-38,w=9,x0=Math.round(sx-(h.length*w)/2);
- const b=tkBest(h),use=new Set(b&&b.kind>=2?b.use:[]);h.forEach((c,i)=>{const im=S['card_'+TK_SU[c.s]+'_'+c.n];const y=sy-(use.has(i)?2:0);if(im)cx.drawImage(im,x0+i*w,y);else{cx.fillStyle='#fffaf0';cx.fillRect(x0+i*w,y,8,10);cx.fillStyle=TK_COL[c.s];cx.fillRect(x0+i*w+2,y+3,4,4)}})}catch(e){}}}
+ if(typeof pcHandDraw==='function'&&pcHandDraw(h,sx,sy))return;const b=tkBest(h),use=new Set(b&&b.kind>=2?b.use:[]);h.forEach((c,i)=>{const im=S['card_'+TK_SU[c.s]+'_'+c.n];const y=sy-(use.has(i)?2:0);if(im)cx.drawImage(im,x0+i*w,y);else{cx.fillStyle='#fffaf0';cx.fillRect(x0+i*w,y,8,10);cx.fillStyle=TK_COL[c.s];cx.fillRect(x0+i*w+2,y+3,4,4)}})}catch(e){}}}
 function cardProjDraw(p,sx,sy){const S=tkSpr(),im=S['proj_card_'+((G.t*12|0)%4)];if(im)cx.drawImage(im,Math.round(sx-im.width/2),Math.round(sy-im.height/2));else{cx.fillStyle='#fffaf0';cx.fillRect(sx-2,sy-3,4,6)}}
 {const _t1=t1Frames;t1Frames=function(job){const fr=_t1.apply(this,arguments);if(fr&&TKJ.has(job))fr.act='shoot';return fr}}
 /* ---------- mini-ult / T3 ult ---------- */
@@ -9915,6 +9915,231 @@ function calmDecoPass(){const k=calmKey();if(deco===calmDeco&&calmDM===k)return;
  const keep=new Set(typeof TWIMG!=='undefined'?Object.values(TWIMG):[]);
  for(const d of deco){const c=d.c&&d.c._calmOf||d.c;if(!c||!c.width||d.sc||d.lamp||keep.has(c)||c.height>7||c.width>12)continue;d.c=calmFade(c,a)}}
 {const _r=render;render=function(){try{calmDecoPass()}catch(e){}return _r.apply(this,arguments)}}
+/* ---------- 2026-12-21 (Claude) card + tarot revamp, plan docs/44-card-tarot-revamp.md ----------
+ * A (looks): pixel card art for monster cards (bronze/silver/gold frame, page backdrop, star pips), card back,
+ *    flip reveal on drop (pop -> rise -> back/edge/face -> flash/burst/shine -> fly to bag), tarot reveal drawn 1:1
+ *    on the world grid, card book as album pages, pick-then-place socketing with a pop, menu lift/shine CSS,
+ *    card-job hand drawn as a fan (p4trick calls pcHandDraw).
+ * B (tarot deck): skill cards form a deck of up to 3 (Lv20/70/120); T fires the top card, then the next card is drawn
+ *    from a shuffled pile (numbers per card unchanged). Daily fortune: draw 3 face-down, pick 1, blessing for 30 min.
+ * C (new bonuses, balance change chosen by Cake): album page bonus, card stars from spare copies, tarot+card pairs.
+ * Gameplay numbers of existing cards/tarot are untouched; every new bonus goes through bonuses() below. */
+const PC_PAGES=[
+ {id:'p1',n:'ทุ่งเมฆ',lv:'1–26',bio:'meadow',ks:['jelly','pjelly','mush','bmush','bee','hornet','ghost','puff','golem','sgolem','brumble','mushking','cloudcat'],e:{'hp%':3}},
+ {id:'p2',n:'เนินระฆังลม',lv:'26–30',bio:'sky',ks:['lamb','chimebird','pinwheel','kiteking'],e:{'move%':3}},
+ {id:'p3',n:'สวนหนามหลับ',lv:'31–44',bio:'garden',ks:['umbrella','snail','snaprose','topiary','snail2','snaprose2','thornknight','umbrella2','topiary2','gardener','thornqueen'],e:{'def%':3}},
+ {id:'p4',n:'เหมืองหิมะ',lv:'46–60',bio:'snow',ks:['penguin','snowball','owl','crab','penguin2','goat','owl2','crab2'],e:{'resAll%':3}},
+ {id:'p5',n:'ปราสาทโคมราตรี',lv:'65–80',bio:'night',ks:['lan2','cat2','kasa2','moonlantern','hound2','armour2','archer2','armourking'],e:{crit:2}},
+ {id:'p6',n:'หาดฟองสบู่',lv:'85–90',bio:'beach',ks:['gull2','bjelly2','sturtle2','conchqueen'],e:{'spReg%':5}},
+ {id:'p7',n:'ทางบอส ๑',lv:'123–162',bio:'cave',ks:['rb_guard0','rb_king0','rb_guard1','rb_king1','rb_guard2','rb_king2','rb_guard3','rb_king3','rb_guard4','rb_king4','rb_guard5','rb_king5'],e:{'atk%':2,'matk%':2}},
+ {id:'p8',n:'ทางบอส ๒',lv:'166–197',bio:'dusk',ks:['rb_guard6','rb_king6','rb_guard7','rb_king7','rb_guard8','rb_king8','rb_guard9','rb_king9','rb_guard10','rb_king10'],e:{'skill%':3}},
+ {id:'p9',n:'บอสโลก',lv:'110–200',bio:'cosmic',ks:['wb_bear','wb_bat','wb_kyubi','wb_god'],e:{'vsBoss%':4}}];
+const PC_BIO={meadow:['#9fdcff','#7ccf7a'],sky:['#bfe8ff','#9fd88a'],garden:['#ffc6e0','#8fcf8a'],snow:['#cfe6ff','#e8f2ff'],night:['#6a5aa8','#4a6a8a'],beach:['#9fe0f0','#f0dca0'],cave:['#9a8ac0','#8a7a6a'],dusk:['#c08ab0','#6a5a7a'],cosmic:['#3a3a7a','#5a4a9a'],other:['#d8c8e8','#a8b890']};
+const PC_SM=[0,1,1.5,2],PC_SC=[0,0,2,3];// star effect multiplier; spare copies to reach that star
+const PC_PAIRS=[
+ {t:'star',n:'ดาวราตรี',ks:['ghost','bmush','lan2','cat2','kasa2','moonlantern','hound2','rb_guard7','rb_king7','rb_guard8','rb_king8','wb_bat','wb_kyubi'],e:{'healRcv%':10},d:'ฮีลที่ได้รับ +10%',tag:'การ์ดสายมืด/กลางคืน'},
+ {t:'strength',n:'แกร่งดั่งหิน',ks:['golem','sgolem','crab','crab2','armour2','armourking','sturtle2','topiary','topiary2','rb_guard1','rb_guard2','rb_king2'],e:{'atk%':3,'matk%':3},d:'ATK/MATK +3%',tag:'การ์ดสายแกร่ง'},
+ {t:'moon',n:'เงาจันทร์บนน้ำ',ks:['jelly','umbrella','umbrella2','snail2','snaprose2','penguin','penguin2','snowball','bjelly2','brumble','wb_bear','rb_king1'],e:{'resAll%':5},d:'ต้านทุกธาตุ +5%',tag:'การ์ดสายน้ำ'},
+ {t:'sun',n:'แสงศักดิ์สิทธิ์',ks:['sgolem','rb_guard4','rb_king4','rb_guard9','rb_king9','wb_god'],e:{'stAll%':2},d:'สเตตัสทุกค่า +2%',tag:'การ์ดสายแสง'},
+ {t:'chariot',n:'รถศึกสายลม',ks:['bee','puff','lamb','chimebird','owl','owl2','kiteking','gull2','archer2','rb_guard6','rb_king6','cloudcat','rb_guard10','rb_king10'],e:{'move%':5},d:'ความเร็วเดิน +5%',tag:'การ์ดสายลม'},
+ {t:'tower',n:'หอคอยเพลิง',ks:['pjelly','hornet','lan2','rb_guard2','rb_king2','rb_guard3','rb_king3'],e:{'skill%':4},d:'ดาเมจสกิล +4%',tag:'การ์ดสายไฟ'},
+ {t:'hermit',n:'ฤๅษีป่าลึก',ks:['mush','pinwheel','snail','snaprose','thornknight','gardener','thornqueen','goat','mushking','rb_guard5','rb_king5'],e:{'drop%':5},d:'ดรอปอุปกรณ์ +5%',tag:'การ์ดสายดิน'}];
+const PC_FORT={magician:{'matk%':5},chariot:{'move%':8},strength:{'atk%':5},wheel:{'gold%':20},death:{crit:3},tower:{'skill%':6},star:{'healRcv%':12},
+ priestess:{'spReg%':15},lovers:{'hp%':6},hanged:{'critD%':8},temperance:{'sp%':10},devil:{'atk%':4,'matk%':4},moon:{'resAll%':8},judgement:{'def%':8},
+ empress:{'hp%':5,'def%':4},emperor:{'def%':10},hierophant:{'exp%':10},hermit:{'drop%':10},justice:{'vsBoss%':8},sun:{'stAll%':3},world:{'exp%':6,'gold%':10}};
+const PC_FORT_MIN=30,PC_REV=.3,PC_REV_M=1.5,PC_REV_BAD={dmgTaken:5};
+for(const k of ['calb','cstar','fort'])if(!PK.includes(k))PK.push(k);
+/* ---------- helpers ---------- */
+const pcHx=c=>{c=c.replace('#','');return[0,2,4].map(i=>parseInt(c.slice(i,i+2),16))};
+const pcMix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const pcRgb=a=>'rgb('+a.join(',')+')';
+function pcSh(c){const b=pcHx(c);return{L:pcRgb(pcMix(b,[255,250,235],.38)),M:pcRgb(b),D:pcRgb(pcMix(b,[40,20,60],.32)),O:pcRgb(pcMix(b,[30,12,40],.62))}}
+const PC_RC={bronze:'#d9a066',silver:'#a9c4e8',gold:'#ffcf3a',prism:'#ff8ad8'};
+function pcPage(k){return PC_PAGES.find(p=>p.ks.includes(k))||null}
+function pcKeys(){return Object.keys(CARD).filter(k=>MT[k])}
+function pcPages(){const known=new Set(PC_PAGES.flatMap(p=>p.ks)),rest=pcKeys().filter(k=>!known.has(k));const L=PC_PAGES.map(p=>({...p,ks:p.ks.filter(k=>CARD[k]&&MT[k])}));if(rest.length)L.push({id:'px',n:'อื่นๆ',lv:'',bio:'other',ks:rest,e:null});return L}
+function pcRar(k){const s=pcStar(k);if(s>=3)return'prism';const m=MT[k]||{};return m.boss?'gold':(m.lv>=60||/2$/.test(k))?'silver':'bronze'}
+function pcStar(k){return Math.max(1,Math.min(3,((P&&P.cstar)||{})[k]|0||1))}
+function pcCount(){const c={};for(const k of P.cards||[])c[k]=(c[k]||0)+1;return c}
+function pcSock(){const s={};for(const sl of GSL){const it=P.eq[sl];if(it)for(const c of it.cards||[])(s[c]=s[c]||[]).push(it)}return s}
+function pcHave(k){if(!P)return false;if(P.calb&&P.calb[k])return true;if((P.cards||[]).includes(k))return true;for(const sl of GSL){const it=P.eq[sl];if(it&&(it.cards||[]).includes(k))return true}for(const it of P.inv||[])if((it.cards||[]).includes(k))return true;return false}
+function pcAlbFix(){if(!P)return;if(!P.calb||typeof P.calb!=='object'||Array.isArray(P.calb))P.calb={};for(const k of pcKeys())if(!P.calb[k]){let h=(P.cards||[]).includes(k);if(!h)for(const sl of GSL){const it=P.eq[sl];if(it&&(it.cards||[]).includes(k))h=true}if(!h)for(const it of P.inv||[])if((it.cards||[]).includes(k))h=true;if(h)P.calb[k]=1}
+ if(!P.cstar||typeof P.cstar!=='object'||Array.isArray(P.cstar))P.cstar={};for(const k in P.cstar){const v=P.cstar[k]|0;if(!CARD[k]||v<2)delete P.cstar[k];else P.cstar[k]=Math.min(3,v)}
+ if(P.fort&&(typeof P.fort!=='object'||!MAJ[P.fort.id]&&P.fort.id!=null))P.fort=null}
+function pcDone(pg){return pg.ks.length>0&&pg.ks.every(pcHave)}
+const pcDay=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+/* ---------- A: pixel card art (26x36, monster line style: outline = darker frame colour, 3 shades, no inner lines) ---------- */
+const PC_W=26,PC_H=36,PC_IMG={};
+function pcCv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingEnabled=false;return[c,g]}
+function pcFrame(g,rar,w,h){const s=pcSh(PC_RC[rar]);const f=(x,y,ww,hh,c)=>{g.fillStyle=c;g.fillRect(x,y,ww,hh)};
+ f(1,0,w-2,h,s.O);f(0,1,w,h-2,s.O);f(1,1,w-2,h-2,s.M);f(1,1,w-2,1,s.L);f(1,1,1,h-2,s.L);f(1,h-2,w-2,1,s.D);f(w-2,1,1,h-2,s.D);
+ if(rar==='gold'||rar==='prism'){g.fillStyle='#fffadc';for(const[x,y]of[[1,1],[w-2,1],[1,h-2],[w-2,h-2]])g.fillRect(x,y,1,1)}return s}
+const PC_STAR=['..X..','XXXXX','.XXX.','.X.X.'];
+function pcPip(g,x,y,col,on){const s=pcSh(on?col:'#7a6a8a');PC_STAR.forEach((r,j)=>{for(let i=0;i<5;i++)if(r[i]==='X'){g.fillStyle=j<2?s.L:j<3?s.M:s.D;g.fillRect(x+i,y+j,1,1)}})}
+function pcArt(k){const st=pcStar(k),key=k+'|'+st;if(PC_IMG[key])return PC_IMG[key];
+ const[c,g]=pcCv(PC_W,PC_H),rar=pcRar(k),s=pcFrame(g,rar,PC_W,PC_H),pg=pcPage(k),[sky,gr]=PC_BIO[pg?pg.bio:'other'],sk=pcSh(sky),gd=pcSh(gr);
+ const wx=3,wy=3,ww=20,wh=22,f=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+ f(wx-1,wy-1,ww+2,wh+2,s.D);f(wx,wy,ww,wh,sk.L);f(wx,wy+7,ww,8,sk.M);f(wx,wy+wh-6,ww,6,gd.M);f(wx,wy+wh-6,ww,1,gd.L);f(wx,wy+wh-2,ww,2,gd.D);
+ let sd=0;for(const ch of k)sd=(sd*31+ch.charCodeAt(0))|0;for(let i=0;i<4;i++){sd=(sd*1103515245+12345)|0;const x=Math.abs(sd)%ww;sd=(sd*1103515245+12345)|0;f(wx+x,wy+Math.abs(sd)%8,1,1,'#ffffff')}
+ f(wx+5,wy+wh-4,10,1,gd.D);
+ try{const sp=MSP[k]&&MSP[k][0];if(sp&&sp.width){let w=sp.width,h=sp.height,z=1;while(w*z>ww||h*z>wh-2)z/=2;w=Math.max(1,Math.round(w*z));h=Math.max(1,Math.round(h*z));g.drawImage(sp,wx+((ww-w)>>1),wy+wh-3-h,w,h)}}catch(e){}
+ const pc=rar==='gold'?'#ff7aa5':rar==='prism'?'#fff6a0':'#ffcf3a';for(let i=0;i<3;i++)pcPip(g,(PC_W>>1)-8+i*6,28,pc,i<st);
+ return PC_IMG[key]=c}
+function pcBack(){if(PC_IMG._back)return PC_IMG._back;const[c,g]=pcCv(PC_W,PC_H);pcFrame(g,'gold',PC_W,PC_H);const p=pcSh('#5a2a8a'),y=pcSh('#ffcf3a'),f=(x,yy,w,h,col)=>{g.fillStyle=col;g.fillRect(x,yy,w,h)};
+ f(3,3,PC_W-6,PC_H-6,p.D);f(4,4,PC_W-8,PC_H-8,p.M);for(let x=5;x<PC_W-5;x+=2){f(x,5,1,1,p.L);f(x,PC_H-6,1,1,p.L)}for(let yy=7;yy<PC_H-6;yy+=2){f(5,yy,1,1,p.L);f(PC_W-6,yy,1,1,p.L)}
+ const cx0=13,cy0=17;for(let yy=-5;yy<=5;yy++)for(let xx=-5;xx<=5;xx++)if(xx*xx+yy*yy<=25&&(xx-2)**2+(yy+1)**2>12)f(cx0+xx,cy0+yy,1,1,yy<2?y.M:y.D);f(cx0-3,cy0-3,1,1,y.L);f(cx0-4,cy0-1,1,1,y.L);
+ for(const[xx,yy]of[[4,4],[3,5],[5,5],[4,5],[4,6]])f(cx0+xx,cy0+yy,1,1,'#fffadc');return PC_IMG._back=c}
+const pcURL=(k)=>{const key='u|'+k+'|'+(k?pcStar(k):0);if(PC_IMG[key])return PC_IMG[key];let u='';try{u=(k?pcArt(k):pcBack()).toDataURL()}catch(e){}return PC_IMG[key]=u};
+cardPic=function(k){return pcURL(k)};
+/* ---------- A: reveal animation (replaces the flat x-scale popup drawn in render/p5a) ---------- */
+let PCFX=null,PCSRC=null;
+{const _cd=cardDrop;cardDrop=function(m,ck){try{PCSRC=m?{x:m.x,y:m.y}:null}catch(e){}const r=_cd.apply(this,arguments);try{const k=ck||(m&&m.t);if(P&&k){pcAlbFix();if(!P.calb[k]){P.calb[k]=1;const pg=pcPage(k);if(pg&&pcDone(pg)){banner('อัลบั้ม '+pg.n+' ครบ!',2.4);derive()}}}}catch(e){}return r}}
+function pcTake(){const f=G.cardFx;if(!f)return;G.cardFx=null;const W0=cv.width,H0=cv.height;let sx=W0/2,sy=H0*.6;try{if(PCSRC&&!f.maj){sx=SX(PCSRC.x,PCSRC.y);sy=SY(PCSRC.x,PCSRC.y)-8}}catch(e){}PCSRC=null;
+ PCFX={t:0,k:f.k||null,tar:f.maj?f.tk:null,sx,sy}}
+function pcWhite(im){const[c,g]=pcCv(im.width,im.height);g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#fffaeb';g.fillRect(0,0,c.width,c.height);return c}
+function pcDrawFx(dt){const f=PCFX;if(!f)return;f.t+=dt||.016;const t=f.t,W0=cv.width,H0=cv.height,g=cx;
+ const face=f.tar?(TAROTIMG[f.tar]&&TAROTIMG[f.tar].complete&&TAROTIMG[f.tar].width?TAROTIMG[f.tar]:null):(f.k?pcArt(f.k):null),back=pcBack();
+ const z=f.tar?1:2,fw=face?face.width*(f.tar?1:z):PC_W*z,fh=face?face.height*(f.tar?1:z):PC_H*z,bw=PC_W*(f.tar?3:z),bh=PC_H*(f.tar?3:z);
+ const TX=Math.round(W0/2),TY=Math.round(H0*.36),BX=W0-18,BY=H0-40,END=2.5;if(t>END){PCFX=null;return}
+ const e3=u=>1-Math.pow(1-Math.max(0,Math.min(1,u)),3);g.save();try{g.setTransform(1,0,0,1,0,0)}catch(e){}g.imageSmoothingEnabled=false;
+ const dim=t<.1?t/.1:t<2?1:Math.max(0,1-(t-2)/.3);g.globalAlpha=.42*dim;g.fillStyle='#1a0c18';g.fillRect(0,0,W0,H0);g.globalAlpha=1;
+ const put=(im,w,h,x,y)=>{w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));g.drawImage(im,Math.round(x-w/2),Math.round(y-h/2),w,h)};
+ const spark=(x,y,r,c)=>{g.fillStyle=c;g.fillRect(Math.round(x-r),Math.round(y),r*2+1,1);g.fillRect(Math.round(x),Math.round(y-r),1,r*2+1)};
+ if(t<.18){const u=t/.18,k=.35+u*.45;g.strokeStyle='#ffe68c';g.lineWidth=1;g.beginPath();g.ellipse(f.sx,f.sy+6,3+u*10,2+u*4,0,0,6.283);g.stroke();put(back,bw*k,bh*k,f.sx,f.sy-u*14)}
+ else if(t<.5){const u=e3((t-.18)/.32),x=f.sx+(TX-f.sx)*u,y=f.sy-14+(TY-(f.sy-14))*u,sq=u<.3?.9:1;put(back,bw*sq,bh*(2-sq),x,y);g.fillStyle='#ffe68c';for(let j=1;j<4;j++)g.fillRect(Math.round(x+(f.sx-x)*.12*j),Math.round(y+(f.sy-y)*.12*j+6),1,1)}
+ else if(t<.86){const W=[1,.85,.62,.3,.06,.06,.3,.62,.85,1.08,1],i=Math.min(10,Math.floor((t-.5)/.036));
+  if(i<4)put(back,bw*W[i],bh,TX,TY);else if(i<6){g.fillStyle='#fffadc';g.fillRect(TX-1,Math.round(TY-bh/2),3,Math.round(bh))}else if(face)put(face,fw*W[i],fh,TX,TY)}
+ else{const u=t-.86,bob=(Math.floor(u/.2)%2)?-1:0;
+  if(t>=2.05){const v=e3((t-2.05)/.4),k=1-.65*v,x=TX+(BX-TX)*v,y=TY+(BY-TY)*v;g.fillStyle='#ffe68c';for(let j=1;j<5;j++)g.fillRect(Math.round(x-(BX-TX)*.04*j),Math.round(y-(BY-TY)*.04*j),1,1);if(face)put(face,fw*k,fh*k,x,y)}
+  else{const gold=f.tar||(f.k&&(pcRar(f.k)==='gold'||pcRar(f.k)==='prism'));
+   if(gold&&u<.7){g.fillStyle='#ffd65a';const R0=Math.max(fw,fh)*.55;for(let a=0;a<8;a++){const an=a*.785+Math.floor(u/.1)*.2;for(let r=R0;r<R0+14;r+=4)g.fillRect(Math.round(TX+Math.cos(an)*r),Math.round(TY+bob+Math.sin(an)*r*1.1),1,1)}}
+   if(face){if(u<.05)put(pcWhite(face),fw,fh,TX,TY+bob);else{put(face,fw,fh,TX,TY+bob);
+    if(u>.13&&u<.48){const sx0=TX-fw/2,s=(u-.13)/.35*(fw+fh*.5);g.save();g.beginPath();g.rect(Math.round(sx0),Math.round(TY+bob-fh/2),Math.round(fw),Math.round(fh));g.clip();g.globalAlpha=.55;g.fillStyle='#ffffff';for(let yy=0;yy<fh;yy+=1){const xx=Math.round(sx0+s-yy*.5-6);g.fillRect(xx,Math.round(TY+bob-fh/2+yy),z*2+1,1)}g.restore()}}}
+   if(u<.4)for(let a=0;a<10;a++){const an=a*.628+.3,r=Math.max(fw,fh)*.4+u*60;spark(TX+Math.cos(an)*r,TY+Math.sin(an)*r,u>.2?1:2,a%2?'#fffadc':'#ff8ad8')}
+   if(u>.6&&u<.9)for(const[xx,yy]of[[-fw/2-6,-fh/3],[fw/2+5,fh/4]])spark(TX+xx,TY+yy,(Math.floor(u/.06)%2),'#ffffff')}}
+ g.restore()}
+{const _r=render;render=function(dt){try{pcTake()}catch(e){}const r=_r.apply(this,arguments);try{pcDrawFx(dt);pcTick()}catch(e){if(typeof vErr==='function')vErr(e)}return r}}
+/* ---------- B: tarot skill deck ---------- */
+const pcDeckCap=()=>!P?1:1+(P.lv>=70)+(P.lv>=120);
+function pcDeck(t){t=t||TR();if(!Array.isArray(t.deck))t.deck=t.tk&&MAJ[t.tk]?[t.tk]:[];t.deck=t.deck.filter((k,i,a)=>MAJ[k]&&MAJ[k].g==='skill'&&t.maj[k]&&a.indexOf(k)===i).slice(0,3);
+ if(!Array.isArray(t.pile))t.pile=[];t.pile=t.pile.filter(k=>t.deck.includes(k));if(t.tk&&!t.deck.includes(t.tk))t.tk=t.deck[0]||null;if(!t.tk&&t.deck.length)t.tk=t.deck[0];return t.deck}
+function pcNext(t,used){const d=t.deck;if(!d.length)return null;if(d.length===1)return d[0];if(!t.pile.length){const p=d.slice();for(let i=p.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[p[i],p[j]]=[p[j],p[i]]}if(p[p.length-1]===used)p.unshift(p.pop());t.pile=p}return t.pile.pop()}
+{const _ts=tarotSkill;tarotSkill=function(){let t=null;try{if(P&&P.tarot&&P.tarot.on){t=TR();pcDeck(t)}}catch(e){}const c0=G.tcd||0,id=t&&t.tk;const r=_ts.apply(this,arguments);
+ try{if(t&&id&&c0<=0&&(G.tcd||0)>0&&t.deck.length){G.pcShuf={t:0,n:t.deck.length};t.tk=pcNext(t,id);if(t.deck.length>1&&t.tk)txt(P,'ใบถัดไป '+MAJ[t.tk].no,'#c9b8ff')}}catch(e){}return r}}
+{const _te=tarotEquip;tarotEquip=function(id){const t=TR(),c=MAJ[id];if(!c||!t.maj[id]||c.g!=='skill')return _te.apply(this,arguments);pcDeck(t);
+ if(t.deck.includes(id)){t.deck=t.deck.filter(k=>k!==id);t.pile=[];if(t.tk===id)t.tk=t.deck[0]||null}else{if(t.deck.length>=pcDeckCap()){log('สำรับไพ่สกิลเต็ม ('+t.deck.length+' ใบ) ถอดใบอื่นก่อน · ช่องเพิ่มที่ Lv 70 และ 120');return}t.deck.push(id);t.pile=[];if(!t.tk)t.tk=id}
+ G.tcd=Math.min(G.tcd||0,10);buildSkills();save()}}
+tsOn=function(id){const t=TR();return MAJ[id].g==='skill'?pcDeck(t).includes(id):t.eq.includes(id)};
+tsDeck=function(){const t=TR(),ns=tSlots(),nx=TSLOT_LV[ns],d=pcDeck(t),cap=pcDeckCap();let s='',k='';
+ for(let i=0;i<ns;i++){const id=t.eq[i];s+=id?`<button class="tslot" data-a="tsl:${id}" style="--gc:${TGC[MAJ[id].g]}">${tsArt(id)}</button>`:'<span class="tslot emp">+</span>'}if(nx)s+=`<span class="tslot lock">🔒<br>Lv${nx}</span>`;
+ for(let i=0;i<3;i++){const id=d[i];if(id)k+=`<button class="tbig pcdk${t.tk===id?' pcnx':''}" data-a="tsl:${id}">${tsArt(id)}${t.tk===id?'<em>ใบถัดไป</em>':''}</button>`;else if(i<cap)k+='<span class="tbig emp pcdk">+</span>';else k+=`<span class="tbig emp lock pcdk">🔒<br>Lv${i===1?70:120}</span>`}
+ return`<div class="tdeck pcdeck"><div class="tskl"><div class="pcdks">${k}</div><span>สำรับไพ่สกิล · กด T จั่วใบบนสุด${d.length>1?' แล้วสับใบถัดไป':''}</span></div>
+ <div class="tdr"><div class="tdh"><span>ช่องไพ่ <b>${t.eq.length}/${ns}</b></span><span>เศษไพ่ <b class="y">${t.sh}</b></span></div><div class="tsl">${s}</div></div></div>`};
+/* B: daily fortune at the fortune teller */
+function pcFortOn(){const f=P&&P.fort;return!!(f&&f.id&&f.until>Date.now())}
+function pcFortE(){const f=P.fort,e=PC_FORT[f.id]||{},m=f.rev?PC_REV_M:1,o={};for(const k in e)o[k]=e[k]*m;if(f.rev)Object.assign(o,PC_REV_BAD);return o}
+const pcEtxt=e=>Object.entries(e).map(([a,v])=>(OPTN[a]||(a==='dmgTaken'?'รับดาเมจ':a))+' +'+(Math.round(v*10)/10)+(a.endsWith('%')||a==='crit'||a==='dmgTaken'?'%':'')).join(' · ');
+function pcFortDeal(){const f=P.fort;if(f&&f.d===pcDay())return f;const ids=Object.keys(MAJ),p=[];while(p.length<3){const k=ids[Math.floor(R()*ids.length)];if(!p.includes(k))p.push(k)}return P.fort={d:pcDay(),deal:p,id:null,rev:0,until:0}}
+function pcFortPick(i){const t=TR();if(!t.on)return;const f=pcFortDeal();if(f.id)return;const id=f.deal[i];if(!id)return;f.id=id;f.rev=R()<PC_REV?1:0;f.until=Date.now()+PC_FORT_MIN*60000;f.pick=i;
+ G.cardFx={t:2.6,name:MAJ[id].no+' '+MAJ[id].n,maj:1,tk:id};banner('ดวงวันนี้: '+MAJ[id].no+' '+MAJ[id].n+(f.rev?' (กลับหัว)':''),2.6);if(typeof chime==='function')chime();derive();save()}
+function pcFortHTML(){const t=TR(),f=pcFortDeal(),on=pcFortOn();let h=`<div class="pcfort"><p class="small">ดูดวงวันละครั้งกับหมอดูปุย: เลือกไพ่คว่ำ 1 ใน 3 ใบ ได้พรนาน ${PC_FORT_MIN} นาที · ใบหงายได้พรล้วน ใบกลับหัว (โอกาส ${Math.round(PC_REV*100)}%) พรแรงขึ้น ×${PC_REV_M} แต่รับดาเมจ +5%</p><div class="pcfc">`;
+ f.deal.forEach((id,i)=>{const open=f.id&&f.pick===i;h+=open?`<div class="pcfcard op${f.rev?' rev':''}">${tsArt(id)}</div>`:f.id?`<div class="pcfcard dn"><img class="pcpx" src="${pcURL(null)}" alt=""></div>`:`<button class="pcfcard" data-a="pcf:${i}"><img class="pcpx" src="${pcURL(null)}" alt=""></button>`});
+ h+='</div>';if(f.id){const left=Math.max(0,Math.ceil((f.until-Date.now())/60000));h+=`<div class="pcfres"><b>${MAJ[f.id].no} ${esc(MAJ[f.id].n)}${f.rev?' · กลับหัว':' · หงาย'}</b><div>${esc(pcEtxt(pcFortE()))}</div><div class="small">${on?'เหลืออีกราว '+left+' นาที':'พรวันนี้หมดแล้ว'} · ดูดวงใหม่ได้พรุ่งนี้</div></div>`}
+ else h+='<p class="small" style="text-align:center">แตะไพ่ 1 ใบ</p>';return h+'</div>'}
+{const _fa=fortuneAct;fortuneAct=function(){const was=P&&P.tarot&&P.tarot.on;const r=_fa.apply(this,arguments);try{const t=TR();if(was&&t.on){const f=pcFortDeal();if(!f.id){openPanel('tarot','fortune');log('หมอดูปุย: จั่วไพ่ดูดวงวันนี้ไหม เลือกได้ 1 ใบ')}}}catch(e){}return r}}
+{const _tp=tarotPanel;tarotPanel=function(){const t=TR();if(!t.on)return _tp.apply(this,arguments);const done=P.fort&&P.fort.d===pcDay()&&P.fort.id,lab='ดูดวง'+(done?'':' •');
+ if(pTab.tarot==='fortune'){const nOwn=Object.keys(t.maj).filter(k=>MAJ[k]).length;return H3('ไพ่ทาโรต์')+tabs('tarot',[['major','ไพ่หลัก '+nOwn+'/21'],['minor','ไพ่รอง'+(t.cp?' ('+t.cp+')':'')],['fool','The Fool'],['fortune',lab]])+'<div class="tarot2">'+pcFortHTML()+'</div>'}
+ let h=_tp.apply(this,arguments);h=h.replace(/(data-a="tab:tarot:fool"[^>]*>The Fool<\/button>)/,`$1<button role="tab" data-a="tab:tarot:fortune" class="" aria-selected="false">${lab}</button>`);
+ if((pTab.tarot||'major')==='major')h=h.replace(/<\/div>$/,pcPairHTML(1)+'</div>');return h}}
+/* ---------- C: album bonuses, card stars, tarot pairs (new bonuses) ---------- */
+function pcPairOn(p){const t=P.tarot;if(!t||!t.on)return 0;const has=t.eq.includes(p.t)||(Array.isArray(t.deck)&&t.deck.includes(p.t));if(!has)return 0;let n=0;for(const sl of GSL){const it=P.eq[sl];if(it)for(const c of it.cards||[])if(p.ks.includes(c))n++}return n}
+function pcPairN(p){let n=0;for(const sl of GSL){const it=P.eq[sl];if(it)for(const c of it.cards||[])if(p.ks.includes(c))n++}return n}
+{const _b=bonuses;bonuses=function(){const B=_b.apply(this,arguments);try{if(!P)return B;pcAlbFix();
+ for(const sl of GSL){const it=P.eq[sl];if(it)for(const c of it.cards||[]){const s=pcStar(c);if(s>1&&CARD[c])addE(B,CARD[c].e,PC_SM[s]-1)}}
+ for(const pg of PC_PAGES)if(pg.e&&pcDone(pg))addE(B,pg.e);
+ for(const p of PC_PAIRS){const t=P.tarot;const has=t&&t.on&&(t.eq.includes(p.t)||(Array.isArray(t.deck)&&t.deck.includes(p.t)));if(has&&pcPairN(p)>=3)addE(B,p.e)}
+ if(pcFortOn())addE(B,pcFortE());if(B.expCap)B['exp%']=Math.min(25,B['exp%']||0)}catch(e){console.error(e)}return B}}
+function pcMerge(k){const s=pcStar(k);if(s>=3)return;const need=PC_SC[s+1],cnt=pcCount()[k]||0;if(cnt<need){log('การ์ดซ้ำในกระเป๋าไม่พอ ต้องมี '+need+' ใบ');return}
+ for(let i=0;i<need;i++){const j=P.cards.indexOf(k);if(j>=0)P.cards.splice(j,1)}P.cstar[k]=s+1;PCSEL=k;G.pcStarUp={k,t:Date.now()};banner('การ์ด'+MT[k].n+' ดาว '+(s+1)+'!',2);if(typeof chime==='function')chime();derive();save()}
+function pcPairHTML(tarotSide){const rows=PC_PAIRS.map(p=>{const t=P.tarot,hasT=t&&t.on&&(t.eq.includes(p.t)||(Array.isArray(t.deck)&&t.deck.includes(p.t))),own=t&&t.maj&&t.maj[p.t],n=pcPairN(p),on=hasT&&n>=3;
+  return`<div class="pcpair${on?' on':''}"><div class="pcpt">${own?tsArt(p.t):'<span class="tnoart">?</span>'}</div><div class="pcpb"><b>${esc(p.n)}</b> <span class="small">${MAJ[p.t].no} ${esc(MAJ[p.t].n)} + ${esc(p.tag)} 3 ใบ</span><div>${esc(p.d)}</div><div class="small">${hasT?'✓ ใส่ไพ่แล้ว':'○ ยังไม่ได้ใส่ไพ่'} · การ์ดที่ใส่อยู่ ${Math.min(3,n)}/3${on?' · <b class="pcok">ทำงานอยู่</b>':''}</div></div></div>`}).join('');
+ return`<h4 class="skh">ไพ่เข้าคู่ <span class="small">(ใส่ไพ่ทาโรต์ + ใส่การ์ดมอนสายเดียวกัน 3 ใบในอุปกรณ์)</span></h4><div class="pcpairs">${rows}</div>`}
+/* ---------- A+C: card book as album pages ---------- */
+let PCPG=null,PCSEL=null,PCSOCK0='';
+function pcSockKey(){return GSL.map(s=>P.eq[s]?(P.eq[s].cards||[]).join('.'):'').join('|')}
+cardsPanel=function(){pcAlbFix();const pages=pcPages(),cnt=pcCount(),sock=pcSock();if(!PCPG||!pages.find(p=>p.id===PCPG)){const cur=pages.find(p=>p.ks.some(k=>!pcHave(k)))||pages[0];PCPG=cur.id}
+ const pg=pages.find(p=>p.id===PCPG),have=pcKeys().filter(pcHave).length,sk=pcSockKey(),fresh=PCSOCK0&&PCSOCK0!==sk;const prevS=PCSOCK0.split('|');PCSOCK0=sk;
+ const tot={};for(const c in sock)for(const it of sock[c])for(const[a,v]of Object.entries(CARD[c]?CARD[c].e:{}))tot[a]=(tot[a]||0)+v*PC_SM[pcStar(c)];
+ let h=H3('สมุดการ์ด')+`<div class="pchd"><b>สะสมแล้ว ${have}/${pcKeys().length} ใบ</b> · อัลบั้มครบ ${PC_PAGES.filter(pcDone).length}/${PC_PAGES.length} หน้า<div class="small">โบนัสจากการ์ดที่ใส่: ${Object.keys(tot).length?'<b>'+esc(cardFmt(tot))+'</b>':'ยังไม่มี'}</div></div>`;
+ h+='<div class="pctabs">'+pages.map(p=>{const n=p.ks.filter(pcHave).length;return`<button data-a="pcpg:${p.id}" class="${p.id===PCPG?'cur':''}${pcDone(p)?' ok':''}">${esc(p.n)}<small>${n}/${p.ks.length}</small></button>`}).join('')+'</div>';
+ const dn=pcDone(pg);h+=`<div class="pcpage"><div class="pcpgh"><b>${esc(pg.n)}</b>${pg.lv?` <span class="small">Lv ${pg.lv}</span>`:''}${pg.e?`<span class="pcbon${dn?' ok':''}">${dn?'✓ ':''}ครบหน้า: ${esc(cardFmt(pg.e))}</span>`:''}</div><div class="pcgrid">`;
+ pg.ks.forEach(k=>{const own=pcHave(k),n=cnt[k]||0,s=sock[k]||[],sel=PCSEL===k,rar=own?pcRar(k):'';
+  h+=`<button class="pcc${own?'':' off'}${sel?' sel':''} r-${rar}" data-a="pcsel:${k}"><img class="pcpx" src="${own?pcURL(k):pcURL(null)}" alt="">${n?`<em class="pcn">x${n}</em>`:''}${s.length?'<em class="pcs">ใส่</em>':''}${own?'':'<i class="pcq">?</i>'}</button>`});
+ h+='</div></div>';
+ if(PCSEL&&CARD[PCSEL]&&pg.ks.includes(PCSEL)){const k=PCSEL,own=pcHave(k),n=cnt[k]||0,s=sock[k]||[],st=pcStar(k),src=CARDSRC(k),pv=Math.min(99,Math.round(((P.pity||{})[k]||0)/(MT[k].boss?1.5:2)*100)),gear=GSL.map(x=>P.eq[x]).filter(it=>it&&it.cards.length<it.slots);
+  const eff=CARD[k].e,mul=PC_SM[st];h+=`<div class="pcinfo"><div class="pcib"><b>${own?'การ์ด'+esc(MT[k].n):'การ์ด ???'}</b> <span class="pcst">${'★'.repeat(st)}${'☆'.repeat(3-st)}</span><div>${esc(CARD[k].d)}${st>1?` <b class="pcok">×${mul} = ${esc(cardFmt(Object.fromEntries(Object.entries(eff).map(([a,v])=>[a,Math.round(v*mul*10)/10]))))}</b>`:''}</div>
+  <div class="small">ดรอปจาก: ${src.map(t=>(P.book&&P.book[t]?esc(MT[t].n):'???')+' Lv '+MT[t].lv).join(', ')}${MT[k].boss?' (บอส)':''} · การันตี ${pv}%${n?' · ในกระเป๋า '+n+' ใบ':''}${s.length?' · ใส่อยู่ '+s.length:''}</div></div>`;
+  if(n)h+='<div class="bt">'+(gear.length?gear.map(it=>`<button data-a="sock:${it.id}:${k}">ใส่ ${esc(GSLN[it.k]||it.n)}</button>`).join(''):'<span class="small">อุปกรณ์ที่สวมไม่มีช่องว่าง</span>')+'</div>';
+  if(own&&st<3){const need=PC_SC[st+1];h+=`<div class="bt"><button class="gold" data-a="pcmg:${k}" ${n>=need?'':'disabled'}>อัปเป็นดาว ${st+1} (ใช้การ์ดซ้ำ ${need} ใบ · มี ${n})</button></div><div class="small">ดาว 2 = ผลการ์ด ×1.5 · ดาว 3 = ×2 และกรอบรุ้ง · มีผลกับการ์ดใบนี้ทุกใบที่ใส่อยู่</div>`}
+  h+='</div>'}else h+='<p class="small" style="text-align:center;margin:6px 0">แตะการ์ดเพื่อดูรายละเอียด ใส่ลงอุปกรณ์ หรืออัปดาว</p>';
+ h+='<h4 class="skh">ช่องการ์ดบนอุปกรณ์</h4><div class="pcslots">'+GSL.filter(s=>P.eq[s]).map((s,si)=>{const it=P.eq[s],ps=(prevS[si]||'').split('.');return`<div class="pcsl"><span>${GSLN[s]}</span>${Array.from({length:it.slots},(_,i)=>{const c=it.cards[i];return c?`<img class="pcpx pcmini${fresh&&!ps.includes(c)?' pcnew':''}" src="${pcURL(c)}" alt="${esc(MT[c].n)}" title="${esc(MT[c].n)}">`:'<i class="pcemp"></i>'}).join('')||'<i class="small">ไม่มีช่อง</i>'}</div>`}).join('')+'</div>';
+ return h+pcPairHTML(0)+cardRmHTML()};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#panel [data-a^="pc"]');if(!b||!P)return;const[a,x]=b.dataset.a.split(':');if(!/^pc(pg|sel|mg|f)$/.test(a))return;e.stopPropagation();e.preventDefault();
+ if(a==='pcpg'){PCPG=x;PCSEL=null}else if(a==='pcsel')PCSEL=PCSEL===x?null:x;else if(a==='pcmg')pcMerge(x);else if(a==='pcf')pcFortPick(+x);
+ const pn=$('panel'),st=pn?pn.scrollTop:0;drawPanel();if(pn)pn.scrollTop=st},true);
+/* ---------- A: card-job hand as a fan (called from p4trick setDraw) ---------- */
+let PCH={n:0,t:0};
+function pcHandDraw(h,sx,sy){const S=tkSpr(),b=tkBest(h),use=new Set(b&&b.kind>=2?b.use:[]),n=h.length,mid=(n-1)/2,now=G.t||0;if(n>PCH.n)PCH.t=now;PCH.n=n;const fr=Math.min(1,(now-PCH.t)/.22);
+ h.forEach((c,i)=>{const im=S['card_'+TK_SU[c.s]+'_'+c.n];let x=Math.round(sx+(i-mid)*8-4),y=Math.round(sy-6+Math.pow(Math.abs(i-mid),1.6)*1.2);
+  if(use.has(i))y-=(Math.floor(now*4+i)%2)?3:2;if(i===n-1&&fr<1){x=Math.round(x-(1-fr)*16);y=Math.round(y+(1-fr)*6)}
+  if(use.has(i)){cx.fillStyle=TK_COL[c.s]||'#ffd65a';cx.fillRect(x-1,y-1,(im?im.width:8)+2,(im?im.height:10)+2)}
+  if(im)cx.drawImage(im,x,y);else{cx.fillStyle='#fffaf0';cx.fillRect(x,y,8,10);cx.fillStyle=TK_COL[c.s];cx.fillRect(x+2,y+3,4,4)}});
+ return true}
+/* tarot shuffle over the head when T fires with 2+ cards in the deck; ticks */
+let PCFT=0;
+function pcTick(){const s=G.pcShuf;if(s){s.t+=.016;if(s.t>.45||!P)G.pcShuf=null;else if(s.n>1){const b=pcBack(),x0=SX(P.x,P.y),y0=SY(P.x,P.y)-46,u=s.t/.45;cx.save();try{cx.setTransform(1,0,0,1,0,0)}catch(e){}cx.imageSmoothingEnabled=false;
+  for(let i=0;i<Math.min(3,s.n);i++){const d=(i-1)*12*Math.sin(u*Math.PI*2+i),w=13,h=18;cx.drawImage(b,Math.round(x0+d-w/2),Math.round(y0-h/2-(i===1?2:0)),w,h)}cx.restore()}}
+ const on=pcFortOn();if(on!==!!PCFT){PCFT=on?1:0;if(P)derive()}}
+/* ---------- styles ---------- */
+{const st=document.createElement('style');st.textContent=`
+#frame .pcpx{image-rendering:pixelated;image-rendering:crisp-edges}
+#frame .pchd{margin:0 0 6px;font-size:13px}
+#frame .pctabs{display:flex;gap:4px;overflow-x:auto;padding:2px 0 6px}
+#frame .pctabs button{flex:none;font:500 12px Mitr,sans-serif;padding:3px 7px!important;border:2px solid var(--plum,#5a2a4a)!important;background:#ecd6c0!important;color:var(--plum,#5a2a4a);border-radius:0!important;box-shadow:none!important;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+#frame .pctabs button small{font-size:10px;opacity:.8}#frame .pctabs button.cur{background:#ffcfe0!important}#frame .pctabs button.ok{border-color:#2f9a6a!important}
+#frame .pcpage{background:#fff4e0;border:2px solid var(--plum,#5a2a4a);padding:6px;margin-bottom:6px}
+#frame .pcpgh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px;font-size:13px}
+#frame .pcbon{margin-left:auto;font-size:11px;padding:1px 6px;background:#e6dccc;color:#7a6a6a}#frame .pcbon.ok{background:#2f9a6a;color:#fff}
+#frame .pcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:8px 6px;justify-items:center}
+#frame .pcc{position:relative;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;width:52px;height:72px;transition:transform .12s steps(3);cursor:pointer}
+#frame .pcc img{width:52px;height:72px;display:block}
+#frame .pcc.off img{filter:brightness(.5)}#frame .pcc .pcq{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 20px Mitr,sans-serif;color:#d8c4f0;font-style:normal}
+#frame .pcc.sel{transform:translateY(-6px)}#frame .pcc.sel::before{content:'';position:absolute;left:6px;right:6px;bottom:-8px;height:4px;background:rgba(60,30,50,.35)}
+#frame .pcc em{position:absolute;font:600 10px/14px Mitr,sans-serif;font-style:normal;color:#fff;padding:0 3px}#frame .pcc .pcn{right:-4px;top:-4px;background:#e2475a}#frame .pcc .pcs{left:-4px;top:-4px;background:#2f9a6a}
+#frame .pcc.r-gold::after,#frame .pcc.r-prism::after,#frame .pcc.sel::after{content:'';position:absolute;left:2px;top:2px;width:48px;height:68px;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 40%,rgba(255,255,255,.55) 48%,transparent 48%) no-repeat;background-size:300% 100%;animation:pcsh 2.4s steps(12) infinite}
+@keyframes pcsh{0%{background-position:120% 0}50%,100%{background-position:-80% 0}}
+#frame .pcinfo{background:#fff8ec;border:2px solid var(--plum,#5a2a4a);padding:6px 8px;margin:4px 0 8px;font-size:13px}#frame .pcinfo .bt{margin-top:5px}
+#frame .pcst{color:#d89a00;letter-spacing:1px}#frame .pcok{color:#2f9a6a}
+#frame .pcslots{display:flex;flex-wrap:wrap;gap:6px 10px;margin-bottom:8px}#frame .pcsl{display:flex;align-items:center;gap:3px;font-size:11px}#frame .pcsl span{margin-right:2px}
+#frame .pcmini{width:26px;height:36px}#frame .pcemp{display:inline-block;width:22px;height:32px;border:2px dashed #b090a8}
+#frame .pcnew{animation:pcpop .5s steps(5)}@keyframes pcpop{0%{transform:scale(1.6) translateY(-10px);filter:brightness(2.2)}60%{transform:scale(.9)}100%{transform:none;filter:none}}
+#frame .pcpairs{display:grid;gap:6px;margin-bottom:8px}#frame .pcpair{display:flex;gap:8px;align-items:center;background:#f4e6d6;border:2px solid #cdb6c8;padding:4px 6px;font-size:12px}
+#frame .pcpair.on{border-color:#ff8ad8;background:#fff0fa;animation:pcglow 1.6s steps(4) infinite}@keyframes pcglow{50%{box-shadow:0 0 0 2px #ffd65a}}
+#frame .pcpt img,#frame .pcpt .tnoart{width:30px;height:54px;object-fit:cover;display:block;border:2px solid #b08a2a;background:#2a1830;color:#cdb6c8;font-size:12px;text-align:center;line-height:54px}
+#frame .tarot2 .pcdks{display:flex;gap:4px}#frame .tarot2 .tbig.pcdk{width:48px;height:86px;position:relative}#frame .tarot2 .tbig.pcnx{border-color:#ffd65a!important;transform:translateY(-4px)}
+#frame .tarot2 .tbig.pcdk em{position:absolute;left:0;right:0;bottom:0;font:600 9px/13px Mitr,sans-serif;font-style:normal;background:#ffd65a;color:#5a2a4a;text-align:center}
+#frame .tarot2 .tbig.lock{font-size:10px;line-height:1.2;text-align:center}
+#frame .tarot2 .tcard{transition:transform .12s steps(3)}#frame .tarot2 .tcard.sel{transform:translateY(-5px)}
+#frame .tarot2 .tcard:has(.tdia i:nth-child(4).on)::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.5) 40%,rgba(255,255,255,.5) 47%,transparent 47%) no-repeat;background-size:300% 100%;animation:pcsh 2.8s steps(14) infinite}
+#frame .tarot2 .tdia i.on{animation:pcpip .4s steps(2) 1}@keyframes pcpip{0%{transform:scale(1.8)}}
+#frame .tarot2 .tpip i.on:last-of-type{animation:pcflip .45s steps(3) 1}@keyframes pcflip{0%{transform:scaleX(0)}50%{transform:scaleX(.4)}}
+#frame .pcfort .pcfc{display:flex;justify-content:center;gap:12px;margin:10px 0}
+#frame .pcfcard{width:78px;height:108px;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;transition:transform .12s steps(3)}
+#frame button.pcfcard:hover,#frame button.pcfcard:active{transform:translateY(-6px)}#frame .pcfcard img{width:78px;height:108px;object-fit:cover;display:block}
+#frame .pcfcard.op img{border:3px solid #ffcf3a;width:72px;height:102px;animation:pcrev .5s steps(5)}#frame .pcfcard.op.rev img{transform:rotate(180deg)}#frame .pcfcard.dn{opacity:.45}
+@keyframes pcrev{0%{transform:scaleX(0)}}
+#frame .pcfres{text-align:center;background:#fff8ec;border:2px solid var(--plum,#5a2a4a);padding:6px;font-size:13px}
+`;document.head.appendChild(st)}
 /* ---------- input ---------- */
 const KM={w:'up',arrowup:'up',s:'down',arrowdown:'down',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
 function target(){const m=nearest(9);if(m){P.tg=m;P.dest=null;P.path=null}else log('ไม่มีมอนสเตอร์ใกล้ ๆ')}

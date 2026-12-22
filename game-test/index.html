@@ -1240,7 +1240,7 @@ function bonuses(){const B={};for(const s of GSL){const it=P.eq[s];if(!it)contin
 function buffSum(){const b={};for(const f of P.buffs)for(const k in f.b){if(typeof f.b[k]==='number')b[k]=(b[k]||0)+f.b[k];else b[k]=f.b[k]}return b}
 function effSt(B){const s={};for(const k of STATS){s[k]=P.st[k]+(B['st_'+k]||0);for(const q of jpA(P.job))if(JOB[q].st&&JOB[q].st[k])s[k]+=JOB[q].st[k];if(B['stAll%'])s[k]=Math.round(s[k]*(1+B['stAll%']/100))}return s}
 function derive(){const B=psAdd(bonuses()),j=JOB[P.job],s=effSt(B),bf=buffSum();P.es=s;P.B=B;P.bf=bf;
- const w=P.eq.weapon,AR=['hat','top','bot'].map(k=>P.eq[k]).filter(Boolean),rm=it=>it?(1+.05*it.ref)*(typeof RBASE!=='undefined'&&RBASE[it.rar]||1):1;const wa=w?w.base.atk*rm(w):0,wm=w?(w.base.matk||0)*rm(w):0;const ranged=['bow','shur'].includes(j.wt);
+ const w=P.eq.weapon,AR=['hat','top','bot'].map(k=>P.eq[k]).filter(Boolean),rm=it=>it?(typeof RBASE!=='undefined'&&RBASE[it.rar]||1):1;/* v6.21 (v5.88b): weapon/armour refine is applied once, by B88_W/B88_T in p4bal88 */const wa=w?w.base.atk*rm(w):0,wm=w?(w.base.matk||0)*rm(w):0;const ranged=['bow','shur'].includes(j.wt);
  P.atk=Math.round((wa+(j.line==='rogue'?s.agi*1.3+s.luk*.5+s.dex*.4:ranged?s.dex*2+s.str*.4:s.str*2+s.dex*.4)+P.lv*1.2)*(1+(B['atk%']||0)/100+(bf.atk||0)));
  P.matk=Math.round((wm+s.int*2.5+s.dex*MATK_DEX+P.lv*1.5)*(1+(B['matk%']||0)/100+(bf.matk||0)));
  const hpl={sword:14,aco:10,rogue:9,ranger:8,mage:7}[j.line]||9;
@@ -1459,17 +1459,17 @@ function kill(m){m.dead=true;if(m.t==='shadowself')trialWin();pmKill(m);if(MAP==
  if(P.tg===m){P.tg=nearest(5,P,x=>x.st==='chase'&&!x.boss)||nearest(4,P,x=>!x.boss);P.q=null}const mine=!P.dead&&((m.cont.__me||0)>0||dist(P,m)<12);
  if(mine&&!(m.boss==='world'&&!(m.cont.__me>0))){G.combo.n++;G.combo.t=3;if(G.combo.n===50||G.combo.n===100||G.combo.n%100===0&&G.combo.n>100){G.shake=Math.max(G.shake,.3)}G.combo.best=Math.max(G.combo.best,G.combo.n);
   const cb=Math.min(.5,G.combo.n/200),B=P.B,gap=d.lv>P.lv?Math.min(1.25,1+.05*(d.lv-P.lv)):P.lv-d.lv>5?Math.max(.1,1-.1*(P.lv-d.lv-5)):1;P.stk=(P.stk||0)+1;if(P.lv>=3&&P.stk%10===0&&P.stk<=(P.auto?100:200))txt(P,'สตรีค +'+Math.round((stkMul()-1)*100)+'%','#ffb3e6');gain(Math.round(m.exp*gap*(1+cb+(B['exp%']||0)/100)*stkMul()*Math.pow(1.2,AN)));
-  P.book[m.t]=(P.book[m.t]||0)+1;qbKill(m);const bk=BOOK[m.t];if(bk)for(const[th]of bk)if(P.book[m.t]===th){log('สมุดมอน: '+d.n+' ครบ '+th+' ตัว ได้โบนัสถาวร!');derive()}
-  if(B.killHeal)P.hp=Math.min(P.mhp,P.hp+P.mhp*B.killHeal/100);if(B.loveHeal){P.hp=Math.min(P.mhp,P.hp+P.mhp*B.loveHeal/100);for(const a of allies)if(!a.down&&a.hp>0)a.hp=Math.min(a.mhp,a.hp+a.mhp*B.loveHeal/100)}tarotKill();if(m.boss)tarotBossKill(m);bondKill(m);
-  const pt=P.pets[P.petI];if(pt&&pt.aff<300){pt.aff++;const rq=petReq(pt);if(rq&&pt.aff===rq.aff)log(MT[pt.t].n+' ผูกพันครบ '+rq.aff+' แล้ว! ไปวิวัฒนาการที่ เมนู → กระเป๋า → สัตว์เลี้ยง')}
-  if(m.leader||m.boss==='dungeon'){const ld=!!m.leader,ev=P.evp||(P.evp={l:0,b:0});const c=ld?'l':'b';ev[c]++;const ch=ld?1/40:1/3,pity=ld?80:6;if(R()<ch||ev[c]>=pity){ev[c]=0;P.evst=(P.evst||0)+1;banner('ได้หินวิวัฒน์!',2);txt(P,'หินวิวัฒน์','#c9b8ff',1)}}
+  const KN=b88n(m),b0=P.book[m.t]||0;P.book[m.t]=b0+KN;for(let i=0;i<KN;i++)qbKill(m);const bk=BOOK[m.t];if(bk)for(const[th]of bk)if(b0<th&&P.book[m.t]>=th){log('สมุดมอน: '+d.n+' ครบ '+th+' ตัว ได้โบนัสถาวร!');derive()}
+  if(B.killHeal)P.hp=Math.min(P.mhp,P.hp+P.mhp*B.killHeal/100);if(B.loveHeal){P.hp=Math.min(P.mhp,P.hp+P.mhp*B.loveHeal/100);for(const a of allies)if(!a.down&&a.hp>0)a.hp=Math.min(a.mhp,a.hp+a.mhp*B.loveHeal/100)}tarotKill();if(m.boss)tarotBossKill(m);for(let i=0;i<KN;i++)bondKill(m);
+  const pt=P.pets[P.petI];if(pt&&pt.aff<300){const a0=pt.aff;pt.aff=Math.min(300,a0+KN);const rq=petReq(pt);if(rq&&a0<rq.aff&&pt.aff>=rq.aff)log(MT[pt.t].n+' ผูกพันครบ '+rq.aff+' แล้ว! ไปวิวัฒนาการที่ เมนู → กระเป๋า → สัตว์เลี้ยง')}
+  const KF=m.b88k||1;if(m.leader||m.boss==='dungeon'){const ld=!!m.leader,ev=P.evp||(P.evp={l:0,b:0});const c=ld?'l':'b';ev[c]++;const ch=ld?Math.min(1,KF/40):1/3,pity=ld?80:6;if(R()<ch||ev[c]>=pity){ev[c]=0;P.evst=(P.evst||0)+1;banner('ได้หินวิวัฒน์!',2);txt(P,'หินวิวัฒน์','#c9b8ff',1)}}
   const gm=(1+(B['gold%']||0)/100)*stkMul()*(1+.25*AN),big=m.boss?8:m.leader?3:1;
   if(R()<(m.boss?1:.7))for(let i=0;i<big;i++)dropAt(m,'gold',Math.max(1,Math.round(ri(d.lv,d.lv*3)*gm*(d.lv>=30?GOLD_HI:1))));
-  if(R()<(m.boss?1:m.leader?.4*(1+.25*AN):.05))dropAt(m,'pot',m.boss?3:1);
-  if(R()<(m.boss?1:m.leader?.3*(1+.25*AN):.04))dropAt(m,'ore',m.boss?ri(3,5):1);
+  if(R()<Math.min(1,(m.boss?1:m.leader?.4*(1+.25*AN):.05)*KF))dropAt(m,'pot',m.boss?3:1);
+  if(R()<Math.min(1,(m.boss?1:m.leader?.3*(1+.25*AN):.04)*KF))dropAt(m,'ore',m.boss?ri(3,5):1);
   const tier=gTier(d.lv);
-  if(R()<(m.boss?1:m.leader?.25*(1+.25*AN):.015)*(1+(P.B['drop%']||0)/100))dropAt(m,'gear',0,rarUp(makeGear(tier,m.boss?2:m.leader?1:0),m,d.lv));
-  if(m.tag==='rare')cardDrop(m);else if(CARD[cardK(m.t)]){const ck=cardK(m.t),cr=(m.boss==='world'?(typeof WBX!=='undefined'&&WBX[m.t]?1/5:1/4):m.boss?1/8:m.leader?1/40:1/400)/2/*2026-12-21 Cake: cards 2x rarer (docs/44)*/;P.pity=P.pity||{};const pv=(P.pity[ck]||0)+cr;if(R()<cr||pv>=(m.boss?1.5:2)-1e-9){P.pity[ck]=0;cardDrop(m,ck)}else P.pity[ck]=pv}}
+  if(R()<Math.min(1,(m.boss?1:m.leader?.25*(1+.25*AN):.015)*KF)*(1+(P.B['drop%']||0)/100))dropAt(m,'gear',0,rarUp(makeGear(tier,m.boss?2:m.leader?1:0),m,d.lv));
+  if(m.tag==='rare')cardDrop(m);else if(CARD[cardK(m.t)]){const ck=cardK(m.t),cr=(m.boss==='world'?(typeof WBX!=='undefined'&&WBX[m.t]?1/5:1/4):m.boss?1/8:Math.min(1,(m.leader?1/40:1/400)*KF))/2/*2026-12-21 Cake: cards 2x rarer (docs/44)*/;P.pity=P.pity||{};const pv=(P.pity[ck]||0)+cr;if(R()<cr||pv>=(m.boss?1.5:2)-1e-9){P.pity[ck]=0;cardDrop(m,ck)}else P.pity[ck]=pv}}
  if(mine&&P.story){if(m.t==='chimebird'&&P.story.bell===1&&P.story.frag<10&&R()<.35)dropAt(m,'frag',1);if(m.t==='kiteking'&&P.story.bell===2){P.story.bell=3;log('ระฆังเงียบ: กลับไปหาป้าระฆังเพื่อรับรางวัล')}}
  if(m.tag==='sw'&&G.swarm){G.swarm.left--}
  if(m.tag==='pq'&&G.pq&&G.pq.stage===1&&R()<.75)dropAt(m,'key',1);
@@ -1521,9 +1521,9 @@ function unequip(s){if(!P.eq[s])return;if(P.inv.length>=invCap()){log('กระ
 const GOLD_HI=.3,REF_HI=4,SCROLL_COST=10000,SALV_ORE=.4,MS_COST=2000,MS_DAY=20;let salvArm=null;function msLeft(){const d=new Date().toDateString();if(!P.msBuy||P.msBuy.d!==d)P.msBuy={d,n:0};return Math.max(0,MS_DAY-P.msBuy.n)}const salvJunk=i=>i.rar===0&&!i.ref&&!i.set&&!i.cards.length;
 function salvage(id,q){const i=P.inv.findIndex(x=>x.id===id);if(i<0)return{o:0,m:0};const it=P.inv[i];P.inv.splice(i,1);const o=Math.max(1,Math.round(((1+it.tier)*(1+it.rar)+(it.ref||0))*SALV_ORE)),m=it.rar>=2?it.rar-1:it.rar===1&&R()<.3?1:0;P.ore+=o;P.mstone+=m;for(const c of it.cards||[])P.cards.push(c);if(!q){log('ย่อย '+it.n+' ได้แร่ '+o+(m?' หินเวท '+m:'')+(it.cards&&it.cards.length?' (คืนการ์ดแล้ว)':''));txt(P,'+'+o+' แร่','#c9e0ff')}return{o,m}}
 function sellIt(id){const i=P.inv.findIndex(x=>x.id===id);if(i<0)return;const it=P.inv[i];P.inv.splice(i,1);const g=Math.round(15*TMUL[it.tier]*(1+it.rar)*(1+it.ref*.3));P.gold+=g;log('ขาย '+it.n+' ได้ '+g+'G')}
-const refCost=it=>{const n=it.ref+1;return{g:Math.round(40*n**1.7*(1+it.tier*.5)*({hat:.4,top:.65,bot:.45}[it.k]||1)*(it.ref>=5&&it.ref<=9?REF_HI:1)*(it.ref>=10?6:1)),o:1+Math.floor(n/3),s:it.ref>=10?it.ref-9:0}};
+const refCost=it=>{const n=it.ref+1;return{g:Math.max(10,Math.round(refK(n)*b88gph(tierLv(it.tier))*({hat:.4,top:.65,bot:.45}[it.k]||1))),o:1+Math.floor(n/3),s:it.ref>=10?it.ref-9:0}};
 function refine(it,useScroll){if(!it)return;if(it.ref>=REFMAX){log('ตีบวกสูงสุด +'+REFMAX);return}if(it.ref>=10&&JOB[P.job].t<4){log('ตีบวกเกิน +10 ปลดเมื่อเปลี่ยนอาชีพขั้น 4');return}const c=refCost(it);if(P.gold<c.g||P.ore<c.o||(P.star||0)<c.s){log(c.s?'เหรียญ แร่ หรือแร่ดาวไม่พอ':'เหรียญหรือแร่ไม่พอ');return}if(c.s)P.star-=c.s;if(useScroll&&P.scroll<1){log('ไม่มีคัมภีร์กันพัง');return}
- P.gold-=c.g;P.ore-=c.o;if(R()<REFR[it.ref]){it.ref++;banner('ตีบวกสำเร็จ! +'+it.ref,1.4);burst(P,'#ffd84a',16)}else{if(it.ref>=5){if(useScroll){P.scroll--;log('ตีบวกพลาด แต่คัมภีร์ช่วยไว้')}else{const l=1;it.ref=Math.max(0,it.ref-l);log('ตีบวกพลาด! ลดลง '+l+' ขั้น เหลือ +'+it.ref);G.shake=.3}}else log('ตีบวกพลาด แต่ระดับไม่ลด');banner('พลาด...',1)}derive();save()}
+ P.gold-=c.g;P.ore-=c.o;if(R()<refP(it)){it.ref++;it.pf=0;banner('ตีบวกสำเร็จ! +'+it.ref,1.4);burst(P,'#ffd84a',16)}else{if(it.ref>=10)it.pf=(it.pf||0)+1;if(it.ref>=5){if(useScroll){P.scroll--;log('ตีบวกพลาด แต่คัมภีร์ช่วยไว้')}else{const l=1;it.ref=Math.max(0,it.ref-l);log('ตีบวกพลาด! ลดลง '+l+' ขั้น เหลือ +'+it.ref);G.shake=.3}}else log('ตีบวกพลาด แต่ระดับไม่ลด');banner('พลาด...',1)}derive();save()}
 function reroll(it){if(!it||!it.rar)return;if(P.mstone<1){log('ต้องใช้หินเวท 1 ก้อน');return}P.mstone--;rollOpts(it);burst(P,'#c9b8ff',12);derive();save()}
 function socket(it,ck){const i=P.cards.indexOf(ck);if(i<0||!it||it.cards.length>=it.slots)return;P.cards.splice(i,1);it.cards.push(ck);derive();log('ใส่การ์ด '+MT[ck].n+' ลงใน '+it.n);save()}
 function pickup(d){if(d.k==='frag'){P.story=P.story||{bell:1,frag:0};P.story.frag++;txt(P,'เศษกระดิ่ง '+P.story.frag+'/10','#bfe8ff');if(P.story.frag===10)log('เศษกระดิ่งครบ 10 แล้ว! กลับไปหาป้าระฆัง');return}if(d.k==='gold'){P.gold+=d.v;txt(P,'+'+d.v+'G','#ffe27a')}else if(d.k==='pot'){P.pots+=d.v;txt(P,'+ยา','#8dff9a')}else if(d.k==='ore'){P.ore+=d.v;txt(P,'+แร่ '+d.v,'#c9b8ff')}else if(d.k==='mstone'){P.mstone+=d.v;txt(P,'+หินเวท '+d.v,'#e6b8ff')}
@@ -3084,7 +3084,7 @@ const _pqWin1=pqWin;pqWin=function(m){const q=G.pq,st=q&&q.stage,ri=q&&q.ri;cons
 const CRAFT=[
  {k:'ore',n:'แร่ ×30',ic:'⛏️',c:6,f:()=>{P.ore+=30}},
  {k:'ms',n:'หินเวท ×3',ic:'💎',c:8,f:()=>{P.mstone+=3}},
- {k:'scroll',n:'คัมภีร์กันพัง ×1',ic:'📜',c:10,f:()=>{P.scroll+=1}},
+ {k:'scroll',n:'คัมภีร์กันพัง ×1',ic:'📜',c:10,f:()=>{P.scroll=Math.min(SCROLL_CAP,P.scroll+1)}},
  {k:'evst',n:'หินวิวัฒน์ ×1',ic:'🥚',c:15,f:()=>{P.evst=(P.evst||0)+1}},
  {k:'star',n:'แร่ดาว ×1 (ตีบวก +11 ขึ้นไป)',ic:'⭐',c:20,f:()=>{P.star=(P.star||0)+1}}];
 const SETCOST=60,CARDBOX=300;
@@ -3096,7 +3096,7 @@ function craftPanel(){const bp=P.bp||0;let h=H3('ช่างคราฟต์ 
  return h}
 function craftBuy(kind,v){const bp=P.bp||0;
  if(kind==='set'){const[s,k]=String(v).split('.');if(!SETS[s]||!SETP.includes(k)||bp<setCost(s))return;if(P.inv.length>=invCap()){log('กระเป๋าเต็ม');return}P.bp-=setCost(s);const it=mkSetPiece(s,k);P.inv.push(it);gearGot(it);banner('คราฟต์ '+it.n,2);log('แลก '+it.n+' (−'+setCost(s)+' แต้มบอส)')}
- else if(kind==='mat'){const o=CRAFT.find(x=>x.k===v);if(!o||bp<o.c)return;P.bp-=o.c;o.f();log('แลก '+o.n+' (−'+o.c+' แต้มบอส)')}
+ else if(kind==='mat'){const o=CRAFT.find(x=>x.k===v);if(!o||bp<o.c)return;if(v==='scroll'&&(P.scroll||0)>=SCROLL_CAP){log('พกคัมภีร์กันพังได้สูงสุด '+SCROLL_CAP+' ใบ');return}P.bp-=o.c;o.f();log('แลก '+o.n+' (−'+o.c+' แต้มบอส)')}
  else if(kind==='card'){if(!bossCards().includes(v)||bp<CARDBOX)return;P.bp-=CARDBOX;P.cards.push(v);banner('ได้การ์ด'+MT[v].n+'!',2);log('แลกการ์ด'+MT[v].n+' (−'+CARDBOX+' แต้มบอส)')}
  burst(P,'#ffb35c',10);save()}
 /* test character (Lv130, T4, full gear) */
@@ -3137,7 +3137,7 @@ const WB_HP={brumble:.9,kiteking:.6,cloudcat:.6,gardener:.8};function chWeek(){i
 const _pDmg1=pDmg;pDmg=function(t,mult,o={}){if(t&&t.wtrait){const tr=t.wtrait,rng=(P.range||1)>=3;if(tr==='armor'&&!o.magic)mult*=.7;else if(tr==='mres'&&o.magic)mult*=.7;else if((tr==='agile'&&rng&&!(o.magic||(o.basic&&(JOB[P.job].magic||JOB[P.job].line==='aco')))&&R()<.2)||(tr==='fly'&&!rng&&R()<.3)){txt(t,'MISS','#a8e8ff');return 0}}return _pDmg1.call(this,t,mult,o)};
 /* progress hooks */
 const _kill2=kill;kill=function(m){const was=m.dead,chW=G.ch,wk=G.ch&&G.ch.wk&&m===G.ch.b;const r=_kill2.apply(this,arguments);try{if(!was){if(wk){dqProg('wboss');if(P.wq&&P.wq.wb!==1){P.wq.wb=1;bpAdd(BPV.weekly-BPV.bex,'บอสประจำสัปดาห์ครั้งแรก');const it=arcRoll(makeGear(gTier(P.lv),3),.15);if(P.inv.length<invCap()){P.inv.push(it);gearGot(it)}else dropAt(P,'gear',0,it);P.mstone+=3;dropAt(P,'chest',P.lv+10);banner('กล่องใหญ่ประจำสัปดาห์!',2.4)}}
- if(m.boss){if(chW&&m===chW.b)dqProg('ch');else if(m.boss==='field')dqProg('fboss');else if(m.boss==='dungeon')dqProg('dung')}else if(!m.akp&&Math.abs(MT[m.t].lv-P.lv)<=10)dqProg('kill')}}catch(e){}return r};
+ if(m.boss){if(chW&&m===chW.b)dqProg('ch');else if(m.boss==='field')dqProg('fboss');else if(m.boss==='dungeon')dqProg('dung')}else if(!m.akp&&Math.abs(MT[m.t].lv-P.lv)<=10)dqProg('kill',b88n(m))}}catch(e){}return r};
 const _pqWin2=pqWin;pqWin=function(m){const st=G.pq&&G.pq.stage;const r=_pqWin2.apply(this,arguments);if(G.pq&&G.pq.stage===4&&st!==4)dqProg('pq');return r};
 const _refine1=refine;refine=function(it,s){const g=P.gold;const r=_refine1.apply(this,arguments);if(P.gold<g)dqProg('refine');return r};
 /* ---------- endgame build 3: hard-mode dungeons Lv130+ (v4.55) ---------- */
@@ -3376,7 +3376,7 @@ function apMigrate(){if(!P||(P.apv||0)>=1)return;const x=2*Math.max(0,P.lv-99);P
 const _gainB2=gain;gain=function(e){const l0=P.lv;const r=_gainB2.apply(this,arguments);for(let l=l0+1;l<=P.lv;l++)if(l>=100)P.pts+=2;return r};
 const _initPB2=initP;initP=function(){const r=_initPB2.apply(this,arguments);try{apMigrate()}catch(e){}return r};
 /* star ore from Lv120+ mobs */
-const _killB2=kill;kill=function(m){const was=m.dead;const r=_killB2.apply(this,arguments);try{if(!was&&P&&!m.temp&&!m.boss&&MT[m.t]&&MT[m.t].lv>=120&&R()<.003){P.star=(P.star||0)+1;txt(m,'⭐ แร่ดาว','#ffe27a')}}catch(e){}return r};
+const _killB2=kill;kill=function(m){const was=m.dead;const r=_killB2.apply(this,arguments);try{if(!was&&P&&!m.temp&&!m.boss&&MT[m.t]&&MT[m.t].lv>=120&&R()<.003*(m.b88k||1)){P.star=(P.star||0)+1;txt(m,'⭐ แร่ดาว','#ffe27a')}}catch(e){}return r};
 /* refine transfer */
 function xferCost(src,dst){let g=0;const t={...dst};for(let r=0;r<src.ref;r++){t.ref=r;g+=refCost(t).g}return Math.round(g*.2)}
 function xferOK(src,dst){return src&&dst&&src!==dst&&src.k===dst.k&&(src.ref>dst.ref||src.cards.length)}
@@ -3725,8 +3725,8 @@ function drawPanel(){let k=G.panel;if(k==='inv'&&pTab.inv==='look')k='look';if(k
   '<h4>สกิลเชื่อมจากตัวละครอื่น</h4>'+(SAVE.slots.map((s,i)=>i!==slot&&s&&JOB[s.job].t>=2?`<div class="li"><div><b>${esc(s.name)}</b> ${esc(JOB[s.job].n)}: ${LINKB[JOB[s.job].line].n} ${Object.entries(LINKB[JOB[s.job].line].e).map(([a,v])=>OPTN[a]+' +'+v+(a.endsWith('%')||a==='crit'?'%':'')).join(', ')}</div></div>`:'').join('')||'<p class="small">ตัวละครอื่นในบัญชีที่ถึงอาชีพขั้น 2 จะให้โบนัสกับตัวนี้</p>')}
  else if(k==='warp'){h=H3('วาร์ป')+warpHTML()}
  else if(k==='shop'){const tb=pTab.shop||'buy';const sc=[0,200,600,1500][P.shovel];h=H3('ร้านคุณหมี')+tabs('shop',[['buy','ซื้อ'],['ref','ตีบวก'],['tr','โอนค่าตีบวก'],['rr','สุ่มออปชัน'],['sell','ขาย']]);
-  if(tb==='buy')h+=[['pot','ยาฟื้น HP 35%',15,'ยา '+P.pots],['candy','ขนมจับสัตว์',40,'ขนม '+P.candy],['ore','แร่ตีบวก',60,'แร่ '+P.ore],['mstone','หินเวท (สุ่มออปชันใหม่)',MS_COST,'หินเวท '+P.mstone+' · วันนี้ซื้อได้อีก '+msLeft()],['scroll','คัมภีร์กันพัง (กันระดับลด 1 ครั้ง)',SCROLL_COST,'คัมภีร์ '+P.scroll]].map(([a,n,c,have])=>`<div class="li"><div><b>${n}</b> <span class="small">${c}G · มี ${have}</span></div><div class="bt"><button data-a="buy:${a}:1" ${P.gold<c?'disabled':''}>ซื้อ</button><button data-a="buy:${a}:5" ${P.gold<c*5?'disabled':''}>x5</button></div></div>`).join('')+(P.shovel<4?`<div class="li"><div><b>อัปเกรดพลั่ว Lv ${P.shovel} → ${P.shovel+1}</b> <span class="small">${sc}G · ขุดไวขึ้น เจอของดีบ่อยขึ้น</span></div><div class="bt"><button data-a="shovel" ${P.gold<sc?'disabled':''}>อัป</button></div></div>`:'<p class="small">พลั่วระดับสูงสุดแล้ว</p>');
-  else if(tb==='ref'){const list=GSL.map(s=>P.eq[s]).filter(Boolean);h+='<p class="small" style="margin:0">+1 ถึง +5 สำเร็จเสมอ ตั้งแต่ +6 ถ้าพลาดจะลดระดับ 1 ขั้น ใช้คัมภีร์กันได้ · +11 ถึง +15 ปลดที่อาชีพขั้น 4 ใช้แร่ดาว ⭐ (มี '+(P.star||0)+')</p>'+(list.length?list.map(it=>{const c=refCost(it);return itemRow(it,it.ref>=REFMAX?'<span class="small">ตีบวกสูงสุด +'+REFMAX+'</span>':it.ref>=10&&JOB[P.job].t<4?'<span class="small">+11 ขึ้นไปปลดที่อาชีพขั้น 4</span>':`<span class="small">${Math.round(REFR[it.ref]*100)}% · ${c.g}G แร่ ${c.o}${c.s?' · แร่ดาว '+c.s+' (มี '+(P.star||0)+')':''}</span><button data-a="ref:${it.k}:0">ตีบวก</button><button class="alt" data-a="ref:${it.k}:1" ${P.scroll<1||it.ref<5?'disabled':''}>+คัมภีร์</button>`)}).join(''):'<p class="small">สวมอาวุธหรือชุดก่อนนะ</p>')}
+  if(tb==='buy')h+=[['pot','ยาฟื้น HP 35%',15,'ยา '+P.pots],['candy','ขนมจับสัตว์',40,'ขนม '+P.candy],['ore','แร่ตีบวก',60,'แร่ '+P.ore],['mstone','หินเวท (สุ่มออปชันใหม่)',MS_COST,'หินเวท '+P.mstone+' · วันนี้ซื้อได้อีก '+msLeft()],['scroll','คัมภีร์กันพัง (กันระดับลด 1 ครั้ง)',scrollCost(),'คัมภีร์ '+P.scroll]].map(([a,n,c,have])=>`<div class="li"><div><b>${n}</b> <span class="small">${c}G · มี ${have}</span></div><div class="bt"><button data-a="buy:${a}:1" ${P.gold<c?'disabled':''}>ซื้อ</button><button data-a="buy:${a}:5" ${P.gold<c*5?'disabled':''}>x5</button></div></div>`).join('')+(P.shovel<4?`<div class="li"><div><b>อัปเกรดพลั่ว Lv ${P.shovel} → ${P.shovel+1}</b> <span class="small">${sc}G · ขุดไวขึ้น เจอของดีบ่อยขึ้น</span></div><div class="bt"><button data-a="shovel" ${P.gold<sc?'disabled':''}>อัป</button></div></div>`:'<p class="small">พลั่วระดับสูงสุดแล้ว</p>');
+  else if(tb==='ref'){const list=GSL.map(s=>P.eq[s]).filter(Boolean);h+='<p class="small" style="margin:0">+1 ถึง +5 สำเร็จเสมอ ตั้งแต่ +6 ถ้าพลาดจะลดระดับ 1 ขั้น ใช้คัมภีร์กันได้ · +11 ถึง +15 ปลดที่อาชีพขั้น 4 ใช้แร่ดาว ⭐ (มี '+(P.star||0)+')</p>'+(list.length?list.map(it=>{const c=refCost(it);return itemRow(it,it.ref>=REFMAX?'<span class="small">ตีบวกสูงสุด +'+REFMAX+'</span>':it.ref>=10&&JOB[P.job].t<4?'<span class="small">+11 ขึ้นไปปลดที่อาชีพขั้น 4</span>':`<span class="small">${Math.round(refP(it)*100)}% · ${c.g}G แร่ ${c.o}${c.s?' · แร่ดาว '+c.s+' (มี '+(P.star||0)+')':''}</span><button data-a="ref:${it.k}:0">ตีบวก</button><button class="alt" data-a="ref:${it.k}:1" ${P.scroll<1||it.ref<5?'disabled':''}>+คัมภีร์</button>`)}).join(''):'<p class="small">สวมอาวุธหรือชุดก่อนนะ</p>')}
   else if(tb==='tr'){h+=transferHTML()}
   else if(tb==='rr'){const list=GSL.map(s=>P.eq[s]).filter(it=>it&&it.rar);h+=`<p class="small" style="margin:0">ใช้หินเวท 1 ก้อนสุ่มออปชันใหม่ทั้งหมด (มีหินเวท ${P.mstone})</p>`+(list.length?list.map(it=>itemRow(it,`<button data-a="rr:${it.k}" ${P.mstone<1?'disabled':''}>สุ่มใหม่</button>`)).join(''):'<p class="small">ต้องสวมของระดับหายากขึ้นไป</p>')}
   else{h+=P.inv.length?`<div class="li"><div class="small">ขายของธรรมดาทั้งหมดในกระเป๋า</div><div class="bt"><button data-a="sellc">ขายทั้งหมด</button></div></div>`+P.inv.map(it=>itemRow(it,`<button data-a="sell:${it.id}">ขาย</button>`)).join(''):'<p class="small">กระเป๋าว่าง</p>'}}
@@ -3750,7 +3750,7 @@ PAN.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!
  else if(a==='cos'){P.eq.costume=x||null}else if(a==='pet'){P.petI=+x;G.pet=null;derive()}else if(a==='pfeed'){feedPet(+x)}else if(a==='pevo'){evolvePet(+x)}
  else if(a==='warpt'){enterTown();return}
  else if(a==='wz'){zoneWarp(x,+y);return}else if(a==='wgo'){const d=DESTS.find(q=>q.id===x);if(d){closePanel();d.go()}return}else if(a==='warpi'){i3Go();return}else if(a==='warp4'){r4Go();return}else if(a==='warp'){const w=WARPS[+x];if(MAP!=='world'){closePanel();leaveTown(w);return}P.x=w.x;P.y=w.y;P.tg=null;P.dest=null;P.path=null;P.auto=false;G.cam.x=ix(P.x,P.y)-W/2;G.cam.y=iy(P.x,P.y)-H/2;burst(P,'#c9b8ff',16);closePanel();return}
- else if(a==='buy'){const c={pot:15,candy:40,ore:60,mstone:MS_COST,scroll:SCROLL_COST}[x],n=+y,key={pot:'pots'}[x]||x;if(x==='mstone'&&msLeft()<n){log('วันนี้ซื้อหินเวทครบ '+MS_DAY+' ก้อนแล้ว');return drawPanel()}if(P.gold>=c*n){P.gold-=c*n;P[key]+=n;if(x==='mstone'){msLeft();P.msBuy.n+=n}}}
+ else if(a==='buy'){if(x==='scroll'&&(P.scroll||0)+(+y)>SCROLL_CAP){log('พกคัมภีร์กันพังได้สูงสุด '+SCROLL_CAP+' ใบ');return drawPanel()}const c={pot:15,candy:40,ore:60,mstone:MS_COST,scroll:scrollCost()}[x],n=+y,key={pot:'pots'}[x]||x;if(x==='mstone'&&msLeft()<n){log('วันนี้ซื้อหินเวทครบ '+MS_DAY+' ก้อนแล้ว');return drawPanel()}if(P.gold>=c*n){P.gold-=c*n;P[key]+=n;if(x==='mstone'){msLeft();P.msBuy.n+=n}}}
  else if(a==='shovel'){const c=[0,200,600,1500][P.shovel];if(P.gold>=c&&P.shovel<4){P.gold-=c;P.shovel++}}
  else if(a==='ref')refine(P.eq[x],y==='1');else if(a==='rr')reroll(P.eq[x]);else if(a==='wr'||a==='wrset'||a==='wrbuy')wrAct(a,x,y);else if(a==='sell')sellIt(+x);else if(a==='salv'){const it=P.inv.find(i=>i.id===+x);if(it&&salvArm!==it.id&&(it.rar>=1||it.ref||it.set)){salvArm=it.id;drawPanel();return}salvArm=null;salvage(+x);save()}else if(a==='salvf'){SALVF[x][+y]=SALVF[x][+y]?0:1;salvArm=null}else if(a==='salvc'){const L=P.inv.filter(salvPick);if(L.some(i=>i.rar>=2)&&salvArm!=='bulk'){salvArm='bulk';drawPanel();return}salvArm=null;let o=0,m=0;for(const it of L){const r=salvage(it.id,1);o+=r.o;m+=r.m}log('ย่อย '+L.length+' ชิ้น ได้แร่ '+o+(m?' หินเวท '+m:''));save()}else if(a==='sellc'){for(const it of P.inv.filter(i=>i.rar===0&&!i.ref))sellIt(it.id)}
  else if(a==='job'){changeJob(x);closePanel();return}else if(a==='pqgo'){startPQ(x);return}
@@ -5775,7 +5775,7 @@ const RF_NPC=[
  {n:'ร้านค่ายพัก',j:'bear',x:ANCH_RF.HOME.x-1.5,y:ANCH_RF.HOME.y-1.5,ic:'⛺',d:'ยา แร่',act:()=>openPanel('shop','buy')}];
 [11,12,13,0,1,2,3,4,5,6,7,8,9,10].forEach(n=>{const r=RFD[n];DESTS.push({id:'rf'+n,ic:r.ic,n:r.pre+r.n,d:r.sub+' · Lv '+rfLv(n)+'–'+r.g+' · ฟาร์มไม่จำกัด',lv:()=>rfLv(n),map:'rf'+n,go:()=>rfGo(n),col:n>10?'#b8f0a0':'#ff9ae6'});ISLEZ['rf'+n]=[RF_Z0+n*3,RF_Z0+n*3+1,RF_Z0+n*3+2]});
 /* kills: realm-themed mats only (no realm credit) */
-{const _k=kill;kill=function(m){const r=_k.apply(this,arguments);try{if(RF_CUR>=0&&m&&MT[m.t]&&MT[m.t].rf!=null&&!P.dead&&dist(P,m)<12&&R()<(m.leader?.2:.02)){const rg=RFD[MT[m.t].rf].rg;if(rg<0){P.ore+=1;return r}const S=rlS();S.mat=S.mat||{};S.mat[rg]=(S.mat[rg]||0)+1;txt(P,'+1 วัตถุดิบภูมิสาป','#ff9ae6')}}catch(e){console.error(e)}return r}}
+{const _k=kill;kill=function(m){const r=_k.apply(this,arguments);try{if(RF_CUR>=0&&m&&MT[m.t]&&MT[m.t].rf!=null&&!P.dead&&dist(P,m)<12&&R()<Math.min(1,(m.leader?.2:.02)*(m.b88k||1))){/* v6.21: scaled by the kill-rate factor like other drops */const rg=RFD[MT[m.t].rf].rg;if(rg<0){P.ore+=1;return r}const S=rlS();S.mat=S.mat||{};S.mat[rg]=(S.mat[rg]||0)+1;txt(P,'+1 วัตถุดิบภูมิสาป','#ff9ae6')}}catch(e){console.error(e)}return r}}
 /* overlay tint + lamp glow, like the realm arena */
 {const _ad=arDraw;arDraw=function(){_ad.apply(this,arguments);try{if(RF_CUR<0)return;const r=RFD[RF_CUR];if(r.ov){cx.fillStyle=r.ov;cx.fillRect(0,0,W,H)}cx.globalCompositeOperation='lighter';for(const t of deco)if(t.lamp&&Math.abs(t.x-P.x)<18&&Math.abs(t.y-P.y)<18)glow(SX(t.x,t.y),SY(t.x,t.y)-16,t.lm?14:10,.3);cx.globalCompositeOperation='source-over'}catch(e){}}}
 /* GD: deep danger from mechanics — each deep pack leader is an elite: telegraphed slam (>=0.9s, ~45% max HP) that leaves a curse zone */
@@ -6350,14 +6350,14 @@ function fgStrip(){const W=GSL.map(s=>P.eq[s]).filter(Boolean),I=P.inv.slice().s
 function fgHead(it){return`<div class="fghd">${bagCell(it,{act:'fgs:'+it.id})}<div><b class="r${it.rar}">${it.ref?'+'+it.ref+' ':''}${esc(it.n)}</b><div class="small">${GSLN[it.k]||''} · ${RARN[it.rar]}${fgWorn(it)?' · สวมอยู่':' · ในกระเป๋า'}${it.slots?' · การ์ด '+it.cards.length+'/'+it.slots:''}</div><div class="small">${baseTxt(it)}${it.opts&&it.opts.length?' · '+optTxt(it):''}</div></div></div>`}
 function fgRef(it){if(it.ref>=REFMAX)return'<p class="fgdone">✨ ตีบวกสูงสุด +'+REFMAX+' แล้ว'+(typeof rarRedOk==='function'&&rarRedOk(it)?' · ไปแท็บ "ยกระดับ" ได้เลย':'')+'</p>';
  if(it.ref>=10&&JOB[P.job].t<4)return'<p class="fgdone">ตีบวกเกิน +10 ปลดเมื่อเปลี่ยนเป็นอาชีพขั้น 4</p>';
- const c=refCost(it),p=Math.round(REFR[it.ref]*100),risk=it.ref>=5,sc=risk&&FG.sc&&P.scroll>0;
+ const c=refCost(it),p=Math.round(refP(it)*100),risk=it.ref>=5,sc=risk&&FG.sc&&P.scroll>0;
  const bar=Array.from({length:REFMAX},(_,i)=>`<i class="${i<it.ref?'on':''}${i>=5?' hi':''}${i>=10?' st':''}"></i>`).join('');
  const can=P.gold>=c.g&&P.ore>=c.o&&(P.star||0)>=c.s;
  return`<div class="fgbig"><span class="n">+${it.ref}</span><span class="fga">→</span><span class="n up">+${it.ref+1}</span></div><div class="fgbar">${bar}</div>
- <div class="fgodds"><b>โอกาสสำเร็จ ${p}%</b><span class="small">${!risk?'ถ้าพลาด: ระดับไม่ลด':sc?'ถ้าพลาด: คัมภีร์กันไว้ ระดับไม่ลด':'ถ้าพลาด: ลดลง 1 ขั้น'}</span></div>
+ <div class="fgodds"><b>โอกาสสำเร็จ ${p}%${it.ref>=10&&it.pf?'<span style="color:#2fae73"> (+'+Math.min(100-Math.round(REFR[it.ref]*100),it.pf*5)+'%)</span>':''}</b><span class="small">${!risk?'ถ้าพลาด: ระดับไม่ลด':sc?'ถ้าพลาด: คัมภีร์กันไว้ ระดับไม่ลด':'ถ้าพลาด: ลดลง 1 ขั้น'}${it.ref>=10?' · พลาดแล้วครั้งถัดไป +5%'+(it.pf?' (สะสม +'+it.pf*5+'%)':''):''}</span></div>
  <div class="fgneed">${fgNeed(c.g,P.gold,'ทอง')}${fgNeed(c.o,P.ore,'แร่ตีบวก')}${c.s?fgNeed(c.s,P.star||0,'แร่ดาว ⭐'):''}${risk?`<div class="fgn ${P.scroll>0?'ok':'no'}"><span>คัมภีร์กันพัง</span><button class="${sc?'cur':''}" data-a="fgsc" ${P.scroll>0?'':'disabled'}>${sc?'✔ ใช้':'ไม่ใช้'}</button><span class="small">มี ${P.scroll}</span></div>`:''}</div>
  <button class="fggo" data-a="fgref" ${can?'':'disabled'}>⚒️ ตีบวก +${it.ref+1}</button>
- <div class="fgbuy"><span class="small">ซื้อด่วน:</span><button data-a="buy:ore:5" ${P.gold<300?'disabled':''}>แร่ ×5 · 300G</button>${risk?`<button data-a="buy:scroll:1" ${P.gold<SCROLL_COST?'disabled':''}>คัมภีร์ · ${fmt(SCROLL_COST)}G</button>`:''}</div>
+ <div class="fgbuy"><span class="small">ซื้อด่วน:</span><button data-a="buy:ore:5" ${P.gold<300?'disabled':''}>แร่ ×5 · 300G</button>${risk?`<button data-a="buy:scroll:1" ${P.gold<scrollCost()?'disabled':''}>คัมภีร์ · ${fmt(scrollCost())}G</button>`:''}</div>
  <p class="small fgtip">+1 ถึง +5 สำเร็จเสมอ · +6 ขึ้นไปมีโอกาสพลาด · +11 ถึง +15 ใช้แร่ดาวและปลดที่อาชีพขั้น 4</p>`}
 function fgRR(it){if(!it.rar)return'<p class="fgdone">ของสีเทาไม่มีออปชันให้ขัดเกลา ใช้ของสีฟ้าขึ้นไป</p>';
  const ops=(it.opts||[]).map(o=>`<li>${esc(OPTN[o.k]||o.k)} <b class="n">+${o.v}${String(o.k).endsWith('%')||o.k==='crit'?'%':''}</b></li>`).join('');
@@ -10402,6 +10402,64 @@ function cpAct(act,x,y){const E=G.cpEd;
 function cpRefresh(id){const a=allies.find(q=>q.pal===id);if(a){const r=a.hp/a.mhp;PALS[id].n=P.cpal[id].n;a.name=P.cpal[id].n;palStat(a);a.hp=Math.round(a.mhp*r)}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a^="cpx:"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();try{const[,act,x,y]=b.dataset.a.split(':');cpAct(act,x,y);drawPanel()}catch(x){console.error(x)}},true);
 {const st=document.createElement('style');st.textContent='.cprow{display:flex;gap:6px;align-items:center;margin:4px 0}.cprow>b{min-width:74px;font-size:14px}.cprow>span{min-width:86px;text-align:center;font-size:14px}.cprow button{padding:4px 10px;font-size:13px}.cprow button.on{background:#ff7fa5;color:#fff}';document.head.appendChild(st)}
+/* v5.88 balance + v5.88b re-tune, ported to main (v5.87 line, maps v9, RF_DEN 1.5) in Dec 2026; first tuned on the Release 6.20 line as v6.21. Source GD doc "ตรวจบาลานซ์ v5.87". Field mobs scale with level so TTK goes 1.5-2s (Lv1-30) -> 4-5s (Lv190)
+   and a mob hit goes 3% -> 8% of player HP. EXP per kill follows the kill-time change so EXP/h stays on the curve.
+   Mob gold drops are cut to the GD gold/h targets. Instanced content (realm/dungeon/party quest) and bosses are untouched. */
+const B88_LV=[1,10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,190,200];
+/* v6.21 (v5.88b): Lv60+ HP cut so single-target TTK (melee median) is ~2.5s@60, 3s@100, 3.75s@150, 4.5s@190.
+   v5.88 values: [3.3,4,5,5.8,6.3,6.7,6.5,9.5,12.5,13,12.5,11.4,11.6,11.2,10.6,10.6,10.9,11.6,10.8,10.4,10.4] (Lv<=50 unchanged) */
+const B88_H=[3.3,4,5,5.8,6.3,6.7,4.52,5.84,6.67,5.89,4.65,4.58,5.01,5.17,5.21,5.52,5.32,5.28,4.56,4.05,4.05];
+const B88_A=[1.35,1.42,1.6,1.65,1.8,1.8,1.85,1.95,2.2,2.6,2.9,3.6,4,4.2,4.3,3.9,4,4.4,4.7,4.9,5];
+/* v6.21 (v5.88b): EXP per kill re-set after the HP cut so field EXP/h is ~0.85x of the 8h target (QA anchors Lv20/60/100/150/190).
+   v5.88 values: [2.84,3.44,2.6,3.2,4.01,4.69,4.96,7.75,10.88,11.63,9.77,9.56,10.41,10.73,10.79,11.45,12.2,13.4,12.84,12.7,12.7] */
+const B88_X=[2.84,3.44,1.48,2.23,3.3,4.45,7.11,6.89,7.66,6.03,2.54,3.52,4.2,4.71,5.11,5.83,5.99,6.34,5.85,4.63,4.63];
+/* v6.21 (v5.88b): gold per kill re-set after the HP cut for 12k/40k/90k/180k/300k gold/h at Lv20/60/100/150/190.
+   v5.88 values: [0.06,0.06,0.158,0.074,0.21,0.399,0.584,0.627,0.661,0.63,0.583,0.761,0.967,1.201,1.495,1.829,2.068,2.346,2.577,2.76,2.76] */
+const B88_G=[0.186,0.186,0.49,0.119,0.351,0.69,1.259,0.999,0.924,0.757,0.431,0.745,0.92,1.109,1.34,1.589,1.676,1.763,1.785,1.4,1.4];
+/* v6.21 (v5.88b): kill-rate factor = v5.87 kills/h divided by v6.21 kills/h (measured, 600s auto sims, Lv20/60/100/150/190).
+   Per-kill progress (quest kills, monster book, pet bond, daily kills) and per-kill drop chances use this instead of the HP factor,
+   so their per-hour rate stays at v5.87's. */
+const B88_K=[1.31,1.58,2.08,2.46,2.84,3.21,2.54,2.72,2.84,2.27,1.54,1.6,1.78,1.86,1.9,2.79,2.32,2.66,2.6,2.31,2.31];
+/* v6.21 (v5.88b): mob ATK -15% for field mobs Lv55-70, -10% for Lv180-200 (auto deaths target: 0-5% of kills).
+   main (maps v9, 1.5x denser fields): also -25% (was -10%) at Lv180+, because ranged classes died 3-6x more.
+   On main B88_X/B88_G/B88_K were also re-fit so EXP/h, gold/h and drops/h match the 6.20 line; see docs/v588b-balance-on-main.md. */
+const b88atk=L=>L>=55&&L<=70?.85:L>=180?.75:1;
+/* main fix (21 Dec 2026): deep field zones (the 3rd zone of every field map, Lv100+) already have mob ATK x1.5, bigger packs and slam
+   elites. With the full v5.88 ATK and HP multipliers, auto-hunt died 20-114 times per 10 min there (5-28% of kills). Deep-zone mobs keep
+   v5.87 ATK and take B88_DH of the HP multiplier: deaths 0.1-2.7% of kills (QA target 0-5%), deep EXP/h stays about 2x the middle zone
+   as on v5.87. The Lv95-110 x0.7 ATK trim was a reaction to the same deep-zone deaths (the Lv100 sample point is a deep zone) and is gone. */
+const B88_DH=.7,b88deep=d=>d.lv>=95&&/^rf\d+_2/.test(d.k||'');
+function b88(T,L){const A=B88_LV;if(L<=A[0])return T[0];for(let i=1;i<A.length;i++)if(L<=A[i]){const f=(L-A[i-1])/(A[i]-A[i-1]);return T[i-1]+(T[i]-T[i-1])*f}return T[T.length-1]}
+const b88On=(d,o)=>d&&!d.boss&&!(o&&o.temp)&&!G.ch&&!G.dung&&!G.pq;
+{const _mk=mkMon;mkMon=function(t,x,y,o={}){const m=_mk.call(this,t,x,y,o),d=MT[t];
+ /* respawn reuses the object via Object.assign: reset per-life flags (QA: zxp cut skipped respawns) */
+ if(m){m.zxD=0;m.b88=0;m.b88k=0}
+ if(m&&b88On(d,o)){const L=d.lv,dp=b88deep(d);m.mhp=m.hp=Math.round(m.mhp*b88(B88_H,L)*(dp?B88_DH:1));if(!dp)m.atk=m.atk*b88(B88_A,L)*b88atk(L);m.exp=Math.round(m.exp*b88(B88_X,L));m.b88=b88(B88_G,L);m.b88k=b88(B88_K,L)}
+ return m}}
+{const _da=dropAt;dropAt=function(e,k,v,it){if(k==='gold'&&e&&e.b88&&!e.boss&&typeof v==='number')v=Math.max(1,Math.round(v*e.b88));return _da.call(this,e,k,v,it)}}
+/* refine: +4%/step for +1..+5, +7% for +6..+10, +12% for +11..+15 (+115% at +15) */
+function refM(r){r=r||0;return 1+.04*Math.min(r,5)+.07*Math.max(0,Math.min(r,10)-5)+.12*Math.max(0,r-10)}
+/* mob gold/h targets (GD), interpolated by level; used for refine cost and scroll price */
+const B88_GPH=[[1,3000],[10,6000],[20,12000],[60,40000],[100,90000],[150,180000],[190,300000],[200,330000]];
+function b88gph(L){const A=B88_GPH;if(L<=A[0][0])return A[0][1];for(let i=1;i<A.length;i++)if(L<=A[i][0]){const f=(L-A[i-1][0])/(A[i][0]-A[i-1][0]);return A[i-1][1]+(A[i][1]-A[i-1][1])*f}return A[A.length-1][1]}
+const tierLv=t=>t<4?7*t+4:10*(t-1)+5;
+/* refine cost per attempt in hours of that level's mob gold (weapon weight 1): full 4-piece set +5 ≈ 1h, +10 ≈ 5.5h with scrolls, +15 ≈ 42h with scrolls
+   (v6.21: v6.02's -25/-20/-15% cut reverted, the v5.88b plan keeps this cost set) */
+function refK(n){return n<=5?.0477*Math.sqrt(n):n<=10?.0505*Math.sqrt(n):.2345*Math.sqrt(n)}
+/* pity at +10..+14: +5% per consecutive fail, reset on success */
+function refP(it){const r=it.ref||0;return Math.min(1,REFR[r]+(r>=10?.05*(it.pf||0):0))}
+const SCROLL_CAP=20;
+function scrollCost(){return Math.max(100,Math.round(b88gph(P&&P.lv||1)/12/50)*50)}
+/* weapon refine scales total ATK/MATK, armour refine scales damage taken (vs the +5 middle player).
+   v6.21 (v5.88b): derive() no longer adds (1+.05*ref) on top, so these are the whole refine effect: ATK x0.80/1.00/1.25/1.60 and damage taken x1.25/1.00/0.80/0.60 at +0/+5/+10/+15 */
+const B88_W=[0.8,0.84,0.88,0.92,0.96,1.0,1.05,1.1,1.15,1.2,1.25,1.32,1.39,1.46,1.53,1.6];
+const B88_T=[1.25,1.2,1.15,1.1,1.05,1,.96,.92,.88,.84,.8,.76,.72,.68,.64,.6];
+const b88arm=()=>{let s=0;for(const k of ['hat','top','bot'])s+=P.eq[k]?(P.eq[k].ref||0):0;return s/3};
+const b88lerp=(T,r)=>{const i=Math.max(0,Math.min(T.length-1,Math.floor(r))),f=r-i;return i+1<T.length?T[i]+(T[i+1]-T[i])*f:T[i]};
+{const _b=bonuses;bonuses=function(){const B=_b.apply(this,arguments);try{if(P&&P.eq)B.dmgTaken=(B.dmgTaken||0)+(b88lerp(B88_T,b88arm())-1)*100}catch(e){}return B}}
+{const _d=derive;derive=function(){const r=_d.apply(this,arguments);try{const w=P.eq&&P.eq.weapon,f=B88_W[w?Math.min(15,w.ref||0):0];P.atk=Math.round(P.atk*f);P.matk=Math.round(P.matk*f)}catch(e){}return r}}
+/* per-kill progress (quest kills, monster book, pet affinity, bond) counts the kill-rate factor (B88_K) as whole kills so real time matches v5.87 */
+function b88n(m){const k=m&&m.b88k>1?m.b88k:1,f=Math.floor(k);return f+(R()<k-f?1:0)}
 /* ---------- input ---------- */
 const KM={w:'up',arrowup:'up',s:'down',arrowdown:'down',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
 function target(){const m=nearest(9);if(m){P.tg=m;P.dest=null;P.path=null}else log('ไม่มีมอนสเตอร์ใกล้ ๆ')}
